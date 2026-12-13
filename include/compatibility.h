@@ -32,6 +32,12 @@
 #define PARALLEL_ALGORITHM_AVAILABLE
 #endif
 
+#ifdef CPP17_AVAILABLE
+#define FCPP_NODISCARD [[nodiscard]]
+#else
+#define FCPP_NODISCARD
+#endif
+
 // Runtime precondition check that behaves identically in debug and release builds.
 // Unlike assert (which is disabled when NDEBUG is defined), this always evaluates
 // the condition and calls std::abort() on failure, keeping the library's fatal

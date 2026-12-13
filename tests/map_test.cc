@@ -42,8 +42,8 @@ struct stateful_descending_int_compare
 {
     stateful_descending_int_compare() = delete;
 
-    explicit stateful_descending_int_compare(bool descending)
-        : descending(descending)
+    explicit stateful_descending_int_compare(bool is_descending)
+        : descending(is_descending)
     {
     }
 
@@ -95,11 +95,13 @@ TEST(MapTest, AccessOperator)
     EXPECT_EQ(0, persons["john"]);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(MapTest, AccessConstOperatorMissingKeyDeath)
 {
     const map<std::string, int> persons({{"jake", 32}, {"mary", 26}, {"david", 40}});
     EXPECT_DEATH(persons["john"], "");
 }
+#endif
 
 TEST(MapTest, MapTo)
 {
@@ -281,6 +283,30 @@ TEST(MapTest, InequalityOperator)
 {
     const map<int, std::string> map1({{1, "one"}, {2, "two"}, {3, "three"}});
     const map<int, std::string> map2({{1, "one"}, {2, "two"}, {4, "four"}});
+    EXPECT_FALSE(map1 == map2);
+    EXPECT_TRUE(map1 != map2);
+}
+
+TEST(MapTest, EqualityOperatorEmptyMaps)
+{
+    const map<int, std::string> map1;
+    const map<int, std::string> map2;
+    EXPECT_TRUE(map1 == map2);
+    EXPECT_FALSE(map1 != map2);
+}
+
+TEST(MapTest, EqualityOperatorUnequalSizes)
+{
+    const map<int, std::string> map1({{1, "one"}, {2, "two"}});
+    const map<int, std::string> map2({{1, "one"}, {2, "two"}, {3, "three"}});
+    EXPECT_FALSE(map1 == map2);
+    EXPECT_TRUE(map1 != map2);
+}
+
+TEST(MapTest, InequalityOperatorSameSizeDifferentValues)
+{
+    const map<int, std::string> map1({{1, "one"}, {2, "two"}, {3, "three"}});
+    const map<int, std::string> map2({{1, "one"}, {2, "two"}, {3, "THREE"}});
     EXPECT_FALSE(map1 == map2);
     EXPECT_TRUE(map1 != map2);
 }

@@ -1,8 +1,5 @@
 set (LIBNAME fcpp)
 
-# Properties->C/C++->General->Additional Include Directories
-include_directories ("../include")
-
 # Collect files without having to explicitly list each header and source file
 file (GLOB HEADERS
 	  "../include/*.h"
@@ -19,14 +16,19 @@ source_group("src" FILES ${SOURCES})
 # Set Properties->General->Configuration Type to Dynamic Library (.dll/.so/.dylib)
 add_library(${LIBNAME} SHARED ${HEADERS} ${SOURCES})
 
-if(CMAKE_HOST_UNIX AND NOT CMAKE_HOST_APPLE)
-target_link_libraries(${LIBNAME} PUBLIC tbb)
+target_include_directories(${LIBNAME} PUBLIC "${PROJECT_SOURCE_DIR}/include")
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND CMAKE_CXX_STANDARD GREATER_EQUAL 17
+   AND NOT CMAKE_CXX_STANDARD EQUAL 98
+   AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_link_libraries(${LIBNAME} PUBLIC tbb)
 endif()
 
 # creates preprocessor definition used for library exports
-add_compile_definitions("FUNCTIONAL_CPP_EXPORTS")
+target_compile_definitions(${LIBNAME} PRIVATE FUNCTIONAL_CPP_EXPORTS)
 
-set_target_properties(${LIBNAME} PROPERTIES 
+set_target_properties(${LIBNAME} PROPERTIES
 	OUTPUT_NAME ${LIBNAME}
 	FOLDER "lib")
 

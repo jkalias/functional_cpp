@@ -33,8 +33,10 @@
 #include "vector.h"
 #include "warnings.h"
 
+#ifdef _MSC_VER
 #pragma warning( push )
 #pragma warning( disable : 4245)
+#endif
 
 using namespace fcpp;
 
@@ -218,6 +220,32 @@ TEST(VectorTest, Filter)
     EXPECT_EQ(0, vector_under_test.size());
 }
 
+TEST(VectorTest, FilterWithMutablePredicate)
+{
+    vector<int> vector_under_test({10, 20, 30, 40, 50});
+    int calls = 0;
+    vector_under_test.filter([calls](const int& value) mutable {
+        ++calls;
+        return value >= 30 && calls >= 2;
+    });
+    EXPECT_EQ(vector<int>({30, 40, 50}), vector_under_test);
+
+    struct counting_predicate
+    {
+        int invocations = 0;
+        bool operator()(const int& value)
+        {
+            ++invocations;
+            return value > 35;
+        }
+    };
+
+    counting_predicate predicate;
+    vector_under_test.filter(predicate);
+    EXPECT_EQ(vector<int>({40, 50}), vector_under_test);
+    EXPECT_EQ(3, predicate.invocations);
+}
+
 #ifdef PARALLEL_ALGORITHM_AVAILABLE
 TEST(VectorTest, FilterParallel)
 {
@@ -303,18 +331,20 @@ TEST(VectorTest, Reversed)
     EXPECT_EQ(9, vector_under_test[2].age);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, ZipWithStdVectorUnequalSizesThrows)
 {
     const vector<int> ages_vector({32, 25, 53, 62});
-    EXPECT_DEATH({ const auto zipped_vector = ages_vector.zip(std::vector<std::string>({"Jake", "Mary"})); }, "");
+    EXPECT_DEATH({ static_cast<void>(ages_vector.zip(std::vector<std::string>({"Jake", "Mary"}))); }, "");
 }
 
 TEST(VectorTest, ZipWithFunctionalVectorUnequalSizesThrows)
 {
     const vector<int> ages_vector({32, 25, 53, 62});
     const auto names_vector = vector<std::string>({"Jake", "Mary"});
-    EXPECT_DEATH({ const auto zipped_vector = ages_vector.zip(names_vector); }, "");
+    EXPECT_DEATH({ static_cast<void>(ages_vector.zip(names_vector)); }, "");
 }
+#endif
 
 TEST(VectorTest, ZipWithFunctionalVector)
 {
@@ -585,28 +615,29 @@ TEST(VectorTest, SortedDescendingParallel)
 }
 #endif
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, SubscriptOperatorNegativeDeath)
 {
     const vector<int> vector_under_test({3, 1, 9, -4});
-    EXPECT_DEATH(vector_under_test[-1], "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test[static_cast<size_t>(-1)]); }, "");
 }
 
 TEST(VectorTest, SubscriptOperatorIndexEqualToSizeDeath)
 {
     const vector<int> vector_under_test({3, 1, 9, -4});
-    EXPECT_DEATH(vector_under_test[4], "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test[4]); }, "");
 }
 
 TEST(VectorTest, SubscriptOperatorIndexLargerThanSizeDeath)
 {
     const vector<int> vector_under_test({3, 1, 9, -4});
-    EXPECT_DEATH(vector_under_test[5], "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test[5]); }, "");
 }
 
 TEST(VectorTest, SubscriptOperatorAssignNegativeDeath)
 {
     vector<int> vector_under_test({3, 1, 9, -4});
-    EXPECT_DEATH(vector_under_test[-1] = 5, "");
+    EXPECT_DEATH(vector_under_test[static_cast<size_t>(-1)] = 5, "");
 }
 
 TEST(VectorTest, SubscriptOperatorAssignIndexEqualSizeDeath)
@@ -620,6 +651,7 @@ TEST(VectorTest, SubscriptOperatorAssignIndexLargerThanSizeDeath)
     vector<int> vector_under_test({3, 1, 9, -4});
     EXPECT_DEATH(vector_under_test[5] = -3, "");
 }
+#endif
 
 TEST(VectorTest, SubscriptOperatorAssign)
 {
@@ -693,10 +725,11 @@ TEST(VectorTest, FindAllIndicesFilledVector)
     EXPECT_EQ(std::vector<size_t>({ 7 }), seven_indices);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, RemoveAtEmptyVector)
 {
     vector<int> vector_under_test;
-    EXPECT_DEATH(vector_under_test.remove_at(-1), "");
+    EXPECT_DEATH(vector_under_test.remove_at(static_cast<size_t>(-1)), "");
     EXPECT_DEATH(vector_under_test.remove_at(0), "");
     EXPECT_DEATH(vector_under_test.remove_at(1), "");
 }
@@ -706,6 +739,7 @@ TEST(VectorTest, RemoveAtFilledVectorAboveSize)
     auto vector_under_test = vector<int>({1, 4, 2, 5, 8, 3, 1, 7, 1});
     EXPECT_DEATH(vector_under_test.remove_at(15), "");
 }
+#endif
 
 TEST(VectorTest, RemoveAtFilledVector)
 {
@@ -718,19 +752,21 @@ TEST(VectorTest, RemoveAtFilledVector)
     EXPECT_EQ(vector<int>({ 1, 5, 8, 3, 7, 1 }), vector_under_test);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, RemovingAtEmptyVector)
 {
     const vector<int> vector_under_test;
-    EXPECT_DEATH(vector_under_test.removing_at(-1), "");
-    EXPECT_DEATH(vector_under_test.removing_at(0), "");
-    EXPECT_DEATH(vector_under_test.removing_at(1), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.removing_at(static_cast<size_t>(-1))); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.removing_at(0)); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.removing_at(1)); }, "");
 }
 
 TEST(VectorTest, RemovingAtFilledVectorAboveSize)
 {
     const vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
-    EXPECT_DEATH(vector_under_test.removing_at(15), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.removing_at(15)); }, "");
 }
+#endif
 
 TEST(VectorTest, RemovingAtFilledVector)
 {
@@ -781,7 +817,9 @@ TEST(VectorTest, RemovingFront)
 TEST(VectorTest, InsertAtEmptyVector)
 {
     vector<int> vector_under_test;
+#ifndef FCPP_NO_PRECONDITION_CHECKS
     EXPECT_DEATH(vector_under_test.insert_at(15, -1), "");
+#endif
     vector_under_test.insert_at(0, -1);
     EXPECT_EQ(1, vector_under_test.size());
     EXPECT_EQ(-1, vector_under_test[0]);
@@ -790,7 +828,9 @@ TEST(VectorTest, InsertAtEmptyVector)
 TEST(VectorTest, InsertAtFilledVector)
 {
     vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
+#ifndef FCPP_NO_PRECONDITION_CHECKS
     EXPECT_DEATH(vector_under_test.insert_at(15, -1), "");
+#endif
     vector_under_test.insert_at(3, 18);
     EXPECT_EQ(vector<int>({ 1, 4, 2, 18, 5, 8, 3, 1, 7, 1 }), vector_under_test);
 }
@@ -798,7 +838,9 @@ TEST(VectorTest, InsertAtFilledVector)
 TEST(VectorTest, InsertingAtEmptyVector)
 {
     const vector<int> vector_under_test;
-    EXPECT_DEATH(vector_under_test.inserting_at(15, -1), "");
+#ifndef FCPP_NO_PRECONDITION_CHECKS
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(15, -1)); }, "");
+#endif
     const auto augmented_vector = vector_under_test.inserting_at(0, -1);
     EXPECT_EQ(1, augmented_vector.size());
     EXPECT_EQ(-1, augmented_vector[0]);
@@ -808,7 +850,9 @@ TEST(VectorTest, InsertingAtEmptyVector)
 TEST(VectorTest, InsertingAtFilledVector)
 {
     const vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
-    EXPECT_DEATH(vector_under_test.inserting_at(15, -1), "");
+#ifndef FCPP_NO_PRECONDITION_CHECKS
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(15, -1)); }, "");
+#endif
     const auto augmented_vector = vector_under_test.inserting_at(3, 18);
     EXPECT_EQ(vector<int>({ 1, 4, 2, 18, 5, 8, 3, 1, 7, 1 }), augmented_vector);
     EXPECT_EQ(vector<int>({ 1, 4, 2, 5, 8, 3, 1, 7, 1 }), vector_under_test);
@@ -822,13 +866,15 @@ TEST(VectorTest, InsertRangeEmptyFunctionalVector)
     EXPECT_EQ(vector<int>({ 4, 7, 3, -5 }), vector_under_test);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, InsertRangeExistingWrongInsertionIndexFunctionalVector)
 {
     vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
     const vector<int> vector_to_insert({9, -5, 6});
-    EXPECT_DEATH(vector_under_test.insert_at(-1, vector_to_insert), "");
+    EXPECT_DEATH(vector_under_test.insert_at(static_cast<size_t>(-1), vector_to_insert), "");
     EXPECT_DEATH(vector_under_test.insert_at(10, vector_to_insert), "");
 }
+#endif
 
 TEST(VectorTest, InsertRangeExistingFunctionalVector)
 {
@@ -846,13 +892,15 @@ TEST(VectorTest, InsertRangeEmptyStdVector)
     EXPECT_EQ(vector<int>({ 4, 7, 3, -5 }), vector_under_test);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, InsertRangeExistingWrongInsertionIndexStdVector)
 {
     vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
     const std::vector<int> vector_to_insert({9, -5, 6});
-    EXPECT_DEATH(vector_under_test.insert_at(-1, vector_to_insert), "");
+    EXPECT_DEATH(vector_under_test.insert_at(static_cast<size_t>(-1), vector_to_insert), "");
     EXPECT_DEATH(vector_under_test.insert_at(10, vector_to_insert), "");
 }
+#endif
 
 TEST(VectorTest, InsertRangeExistingStdVector)
 {
@@ -869,12 +917,14 @@ TEST(VectorTest, InsertRangeEmptyInitializerList)
     EXPECT_EQ(vector<int>({ 4, 7, 3, -5 }), vector_under_test);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, InsertRangeExistingWrongInsertionIndexInitializerList)
 {
     vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
-    EXPECT_DEATH(vector_under_test.insert_at(-1, { 9, -5, 6 }), "");
+    EXPECT_DEATH(vector_under_test.insert_at(static_cast<size_t>(-1), { 9, -5, 6 }), "");
     EXPECT_DEATH(vector_under_test.insert_at(10, { 9, -5, 6 }), "");
 }
+#endif
 
 TEST(VectorTest, InsertRangeExistingInitializerList)
 {
@@ -891,13 +941,15 @@ TEST(VectorTest, InsertingRangeEmptyFunctionalVector)
     EXPECT_EQ(vector<int>({ 4, 7, 3, -5 }), result_vector);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, InsertingRangeExistingWrongInsertionIndexFunctionalVector)
 {
     const vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
     const vector<int> vector_to_insert({9, -5, 6});
-    EXPECT_DEATH(vector_under_test.inserting_at(-1, vector_to_insert), "");
-    EXPECT_DEATH(vector_under_test.inserting_at(10, vector_to_insert), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(static_cast<size_t>(-1), vector_to_insert)); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(10, vector_to_insert)); }, "");
 }
+#endif
 
 TEST(VectorTest, InsertingRangeExistingFunctionalVector)
 {
@@ -915,13 +967,15 @@ TEST(VectorTest, InsertingRangeEmptyStdVector)
     EXPECT_EQ(vector<int>({ 4, 7, 3, -5 }), result_vector);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, InsertingRangeExistingWrongInsertionIndexStdVector)
 {
     const vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
     const std::vector<int> vector_to_insert({9, -5, 6});
-    EXPECT_DEATH(vector_under_test.inserting_at(-1, vector_to_insert), "");
-    EXPECT_DEATH(vector_under_test.inserting_at(10, vector_to_insert), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(static_cast<size_t>(-1), vector_to_insert)); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(10, vector_to_insert)); }, "");
 }
+#endif
 
 TEST(VectorTest, InsertingRangeExistingStdVector)
 {
@@ -938,12 +992,14 @@ TEST(VectorTest, InsertingRangeEmptyInitializerList)
     EXPECT_EQ(vector<int>({ 4, 7, 3, -5 }), result_vector);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, InsertingRangeExistingWrongInsertionIndexInitializerList)
 {
     const vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
-    EXPECT_DEATH(vector_under_test.inserting_at(-1, { 9, -5, 6 }), "");
-    EXPECT_DEATH(vector_under_test.inserting_at(10, { 9, -5, 6 }), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(static_cast<size_t>(-1), { 9, -5, 6 })); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.inserting_at(10, { 9, -5, 6 })); }, "");
 }
+#endif
 
 TEST(VectorTest, InsertingRangeExistingInitializerList)
 {
@@ -1015,10 +1071,11 @@ TEST(VectorTest, ReplaceRangeAtWithEmptySource)
     EXPECT_EQ(vector<int>({ 5, -3 , 4, -9 }), vector_under_test);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, ReplaceRangeAtWrongIndex)
 {
     vector<int> vector_under_test({5, -3, 4, -9});
-    EXPECT_DEATH(vector_under_test.replace_range_at(-1, { 1, 2, 6, 4 }), "");
+    EXPECT_DEATH(vector_under_test.replace_range_at(static_cast<size_t>(-1), { 1, 2, 6, 4 }), "");
     EXPECT_DEATH(vector_under_test.replace_range_at(4, { 1, 2, 6, 4 }), "");
     EXPECT_DEATH(vector_under_test.replace_range_at(5, { 1, 2, 6, 4 }), "");
 }
@@ -1028,6 +1085,7 @@ TEST(VectorTest, ReplaceRangeAtMoreElementsInSourceThanCapacity)
     vector<int> vector_under_test({5, -3, 4, -9});
     EXPECT_DEATH(vector_under_test.replace_range_at(2, { 1, 2, 6, 4, 8, 9, -10 }), "");
 }
+#endif
 
 TEST(VectorTest, ReplaceRangeAtWithFunctionalVector)
 {
@@ -1057,19 +1115,21 @@ TEST(VectorTest, ReplacingRangeAtWithEmptySource)
     EXPECT_EQ(vector<int>({ 5, -3 , 4, -9 }), replaced_vector);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, ReplacingRangeAtWrongIndex)
 {
     const vector<int> vector_under_test({5, -3, 4, -9});
-    EXPECT_DEATH(vector_under_test.replacing_range_at(-1, { 1, 2, 6, 4 }), "");
-    EXPECT_DEATH(vector_under_test.replacing_range_at(4, { 1, 2, 6, 4 }), "");
-    EXPECT_DEATH(vector_under_test.replacing_range_at(5, { 1, 2, 6, 4 }), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.replacing_range_at(static_cast<size_t>(-1), { 1, 2, 6, 4 })); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.replacing_range_at(4, { 1, 2, 6, 4 })); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.replacing_range_at(5, { 1, 2, 6, 4 })); }, "");
 }
 
 TEST(VectorTest, ReplacingRangeAtMoreElementsInSourceThanCapacity)
 {
     const vector<int> vector_under_test({5, -3, 4, -9});
-    EXPECT_DEATH(vector_under_test.replacing_range_at(2, { 1, 2, 6, 4, 8, 9, -10 }), "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.replacing_range_at(2, { 1, 2, 6, 4, 8, 9, -10 })); }, "");
 }
+#endif
 
 TEST(VectorTest, ReplacingRangeAtWithFunctionalVector)
 {
@@ -1338,7 +1398,7 @@ TEST(VectorTest, ForEachParallel)
     vector<int> vector_under_test({1, 4, 2, 5, 8, 3, 1, 7, 1});
     EXPECT_EQ(9, vector_under_test.size());
     std::atomic<int> counter(0);
-    vector_under_test.for_each_parallel([&](const int& element){ ++counter; });
+    vector_under_test.for_each_parallel([&](const int&){ ++counter; });
     EXPECT_EQ(9, counter);
 }
 #endif
@@ -1663,12 +1723,13 @@ TEST(VectorTest, LazyZipWithLazyVector)
     EXPECT_EQ("Kate!", zipped_vector[2].second);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, LazyZipWithDifferentSizesThrows)
 {
     const vector<int> vector_under_test({1, 2});
     const std::vector<std::string> names({"one"});
 
-    EXPECT_DEATH({ const auto zipped_vector = vector_under_test.lazy().zip(names).get(); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.lazy().zip(names).get()); }, "");
 }
 
 TEST(VectorTest, LazyZipWithFunctionalVectorDifferentSizesThrows)
@@ -1676,7 +1737,7 @@ TEST(VectorTest, LazyZipWithFunctionalVectorDifferentSizesThrows)
     const vector<int> vector_under_test({1, 2});
     const vector<std::string> names({"one"});
 
-    EXPECT_DEATH({ const auto zipped_vector = vector_under_test.lazy().zip(names).get(); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.lazy().zip(names).get()); }, "");
 }
 
 TEST(VectorTest, LazyZipWithLazyVectorDifferentSizesThrows)
@@ -1684,8 +1745,9 @@ TEST(VectorTest, LazyZipWithLazyVectorDifferentSizesThrows)
     const vector<int> vector_under_test({1, 2});
     const auto names = vector<std::string>({"one"}).lazy();
 
-    EXPECT_DEATH({ const auto zipped_vector = vector_under_test.lazy().zip(names).get(); }, "");
+    EXPECT_DEATH({ static_cast<void>(vector_under_test.lazy().zip(names).get()); }, "");
 }
+#endif
 
 TEST(VectorTest, NonMutatingReturnMovesInsteadOfCopies)
 {
@@ -1712,4 +1774,6 @@ TEST(VectorTest, InsertBackMovesElementInsteadOfCopyingTwice)
     EXPECT_EQ(1, counted::move_count());
 }
 
+#ifdef _MSC_VER
 #pragma warning( pop )
+#endif

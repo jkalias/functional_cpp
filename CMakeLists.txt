@@ -5,46 +5,75 @@ if(POLICY CMP0135)
 endif()
 project(functional_cpp VERSION 1.0.2)
 
-# GoogleTest requires at least C++11
-if(NOT "${CMAKE_CXX_STANDARD}")
+# Enforce at least C++11 without compiler-specific extensions
+if(NOT DEFINED CMAKE_CXX_STANDARD OR "${CMAKE_CXX_STANDARD}" STREQUAL "")
   set(CMAKE_CXX_STANDARD 11)
 endif()
-message("-- C++ standard version: ${CMAKE_CXX_STANDARD}")
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+message(STATUS "C++ standard version: ${CMAKE_CXX_STANDARD}")
 
-# For Windows: Prevent overriding the parent project's compiler/linker settings
-if(CMAKE_HOST_WIN32)
-    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+include(CTest)
+
+if(WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
 
-# Caching googletest source and libs
-include(FetchContent)
-FetchContent_Declare(
-  googletest
-  URL https://github.com/google/googletest/archive/refs/tags/release-1.12.1.zip
-)
-FetchContent_MakeAvailable(googletest)
-
-# Set compiler settings based on the current platform
-if(CMAKE_HOST_UNIX)
-    add_definitions(-w -fpermissive -Wshadow -Wunused -Woverloaded-virtual -Wnon-virtual-dtor -Werror)
-    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -w -Wshadow -Wunused -Woverloaded-virtual -Wnon-virtual-dtor -Werror")
-else()
+if(MSVC AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(CMAKE_CONFIGURATION_TYPES "Debug;Release")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /Ox /Ob2 /Oi /Ot /Oy /GT /GL /W4 /Zc:__cplusplus")
-    
-    set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /OPT:REF /OPT:ICF /INCREMENTAL:NO /LTCG" )
-    set(CMAKE_SHARED_LINKER_FLAGS_DEBUG "${CMAKE_SHARED_LINKER_FLAGS_DEBUG} /INCREMENTAL:NO /LTCG" )    
-    
-    set(CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG} /INCREMENTAL:NO /LTCG" )
-    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /INCREMENTAL:NO /LTCG" )
-
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 endif()
-
 
 # Turn on the ability to create folders to organize projects
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-# Include the testing subdirectory
+# Build the library
 add_subdirectory(src)
-add_subdirectory(tests)
+
+# Fetch GoogleTest and build tests only when BUILD_TESTING is enabled
+if(BUILD_TESTING)
+    # For Windows: Prevent overriding the parent project's compiler/linker settings
+    if(WIN32)
+        set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    endif()
+
+    # Caching googletest source and libs
+    include(FetchContent)
+    FetchContent_Declare(
+      googletest
+      URL https://github.com/google/googletest/archive/refs/tags/release-1.12.1.zip
+    )
+    FetchContent_MakeAvailable(googletest)
+
+    add_subdirectory(tests)
+endif()
+
+# Apply strict compiler and linker flags only to project targets so they do not
+# leak into GoogleTest or downstream consumers.
+set(_fcpp_targets fcpp)
+if(TARGET unit_tests)
+    list(APPEND _fcpp_targets unit_tests)
+endif()
+
+foreach(_target IN LISTS _fcpp_targets)
+    if(MSVC)
+        target_compile_options(${_target} PRIVATE
+            /W4
+            /Zc:__cplusplus
+            $<$<CONFIG:Release>:/Ox;/Ob2;/Oi;/Ot;/Oy;/GT;/GL>
+        )
+        target_link_options(${_target} PRIVATE
+            $<$<CONFIG:Release>:/OPT:REF;/OPT:ICF;/INCREMENTAL:NO;/LTCG>
+        )
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(${_target} PRIVATE
+            -Wall
+            -Wextra
+            -Wpedantic
+            -Wshadow
+            -Wunused
+            -Woverloaded-virtual
+            -Wnon-virtual-dtor
+            -Werror
+        )
+    endif()
+endforeach()

@@ -44,11 +44,13 @@ The primary focus of this library is
 ## Compilation (Cmake)
 ### Dependencies
 * CMake >= 3.14
+* Intel TBB (`libtbb-dev` on Ubuntu/Debian) — **only** required on Linux when building with GCC and C++17 or newer (`-DCMAKE_CXX_STANDARD=17` / `20`), where parallel algorithms are enabled. C++11/C++14 builds and Clang builds do not require TBB.
+* GoogleTest (v1.12.1) is fetched automatically via CMake `FetchContent` when `BUILD_TESTING` is `ON` (default). Pass `-DBUILD_TESTING=OFF` to build only the `fcpp` library without downloading GoogleTest or building tests.
 
 ### Minimum C++ version
-* C++11
+* C++11 (`CMAKE_CXX_STANDARD_REQUIRED=ON`, `CMAKE_CXX_EXTENSIONS=OFF`)
 
-An out-of-source build strategy is used. All following examples assume an output build folder named ```build```. If no additional argument is passed to CMake, C++11 is used. Otherwise, you can pass ```-DCMAKE_CXX_STANDARD=17``` and it will use C++17 for example.
+An out-of-source build strategy is used. All following examples assume an output build folder named ```build```. If no additional argument is passed to CMake, C++11 is used. You can select a newer standard with ```-DCMAKE_CXX_STANDARD=17``` or ```-DCMAKE_CXX_STANDARD=20```, choose a configuration with ```-DCMAKE_BUILD_TYPE=Release``` (or ```--config Release``` for multi-config generators), or skip tests with ```-DBUILD_TESTING=OFF```.
 ### macOS (Xcode)
 ```console
 cd functional_cpp
@@ -84,13 +86,15 @@ cmake -S . -B build
 cmake --build build
 build/tests/unit_tests
 ```
+To build with C++17+ and GCC on Linux (enabling parallel algorithms), install `libtbb-dev` first and configure with `-DCMAKE_CXX_STANDARD=17` (or `20`). Clang builds (`-DCMAKE_CXX_COMPILER=clang++`) and C++11 builds do not require `libtbb-dev`.
 
 ### Windows (Visual Studio)
 ```console
 cd functional_cpp
 cmake -S . -B build
+cmake --build build --config Release
 ```
-Then open the generated ```functional_cpp.sln``` in the ```build``` folder.
+Then open the generated ```functional_cpp.sln``` in the ```build``` folder, or run `build\bin\Release\unit_tests.exe`.
 
 ## Error handling
 Operations with a precondition (for example subscripting with ```operator[]```, ```replace_range_at```, or ```zip``` on containers of unequal size) validate that precondition at runtime. If it is violated, the program is terminated immediately via ```std::abort()```.
@@ -391,7 +395,7 @@ numbers.none_of([](const int& number) {
 ### Parallel algorithms
 Since C++17 several STL algorithms can be executed in parallel.
 
-clang on macOS does not yet fully support the parallel execution model, however on Windows and Linux, an `fcpp::vector` supports the following parallel algorithms
+Clang (on macOS and Linux) does not yet enable the C++17 parallel execution model, however on Windows (MSVC) and Linux (GCC, requiring `libtbb-dev`), an `fcpp::vector` supports the following parallel algorithms
 ```c++
 for_each_parallel
 map_parallel

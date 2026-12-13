@@ -115,7 +115,7 @@ public:
 #else
     template <typename UKey, typename UValue, typename Transform>
 #endif
-    [[nodiscard]] lazy_map<UKey, UValue> map_to(Transform&& transform) const
+    FCPP_NODISCARD lazy_map<UKey, UValue> map_to(Transform&& transform) const
     {
         const auto previous = m_operation;
         typename std::decay<Transform>::type transform_copy(std::forward<Transform>(transform));
@@ -149,7 +149,7 @@ public:
 #else
     template <typename Filter>
 #endif
-    [[nodiscard]] lazy_map filter(Filter&& predicate_to_keep) const
+    FCPP_NODISCARD lazy_map filter(Filter&& predicate_to_keep) const
     {
         const auto previous = m_operation;
         typename std::decay<Filter>::type predicate_copy(std::forward<Filter>(predicate_to_keep));
@@ -171,7 +171,7 @@ public:
 #else
     template <typename Filter>
 #endif
-    [[nodiscard]] lazy_map filtered(Filter&& predicate_to_keep) const
+    FCPP_NODISCARD lazy_map filtered(Filter&& predicate_to_keep) const
     {
         return filter(std::forward<Filter>(predicate_to_keep));
     }
@@ -207,7 +207,7 @@ public:
     }
 
     // Materializes this lazy map to a functional map, executing all stored operations.
-    [[nodiscard]] map<TKey, TValue, TCompare> get() const;
+    FCPP_NODISCARD map<TKey, TValue, TCompare> get() const;
 
 private:
     TCompare m_compare;
@@ -231,8 +231,8 @@ public:
     {
     }
 
-    explicit map(std::map<TKey, TValue, TCompare> map)
-    : m_map(std::move(map))
+    explicit map(std::map<TKey, TValue, TCompare> other)
+    : m_map(std::move(other))
     {
     }
 
@@ -268,7 +268,7 @@ public:
 #else
     template <typename UKey, typename UValue, typename Transform>
 #endif
-    [[nodiscard]] fcpp::map<UKey, UValue> map_to(Transform && transform) const
+    FCPP_NODISCARD fcpp::map<UKey, UValue> map_to(Transform && transform) const
     {
         fcpp::map<UKey, UValue> transformed;
         for (const auto& element : m_map) {
@@ -441,7 +441,7 @@ public:
 #else
     template <typename Filter>
 #endif
-    [[nodiscard]] map filtered(Filter && predicate_to_keep) const
+    FCPP_NODISCARD map filtered(Filter && predicate_to_keep) const
     {
         auto copy(m_map);
         auto it = copy.begin();
@@ -539,7 +539,7 @@ public:
     // outcome:
     //      ages -> fcpp::map<std::string, int>({{"david", 40}, {"jake", 32}, {"mary", 26}})
     //      adults -> fcpp::map<std::string, int>({{"david", 40}, {"jake", 32}})
-    [[nodiscard]] map removing(const TKey& key) const
+    FCPP_NODISCARD map removing(const TKey& key) const
     {
         auto copy(m_map);
         copy.erase(key);
@@ -579,7 +579,7 @@ public:
     // outcome:
     //      ages -> fcpp::map<std::string, int>({{"jake", 32}, {"mary", 26}})
     //      more_ages -> fcpp::map<std::string, int>({{"david", 40}, {"jake", 32}, {"mary", 26}})
-    [[nodiscard]] map inserting(const TKey& key, const TValue& value) const
+    FCPP_NODISCARD map inserting(const TKey& key, const TValue& value) const
     {
         auto copy(m_map);
         copy.insert(std::make_pair(key, value));
@@ -588,7 +588,7 @@ public:
 
     // Returns a copy of this instance with the key/value pair inserted (non-mutating). If an
     // equivalent key already exists, the existing mapped value is left unchanged in the returned copy.
-    [[nodiscard]] map inserting(const value_type& element) const
+    FCPP_NODISCARD map inserting(const value_type& element) const
     {
         auto copy(m_map);
         copy.insert(element);
@@ -603,50 +603,50 @@ public:
     }
 
     // Returns true if the map is empty
-    [[nodiscard]] bool is_empty() const
+    FCPP_NODISCARD bool is_empty() const
     {
         return m_map.empty();
     }
 
     // Returns true if the key is present in the map, otherwise false
-    [[nodiscard]] bool contains(const TKey& key) const
+    FCPP_NODISCARD bool contains(const TKey& key) const
     {
         return m_map.find(key) != end();
     }
 
     // Returns the number of elements in the map
-    [[nodiscard]] size_t size() const
+    FCPP_NODISCARD size_t size() const
     {
         return m_map.size();
     }
 
     // Starts a lazy pipeline. The returned lazy map defers following map_to/filter transformations
     // until a terminal operation, such as get() or reduce(), is called.
-    [[nodiscard]] lazy_map<TKey, TValue, TCompare> lazy() const
+    FCPP_NODISCARD lazy_map<TKey, TValue, TCompare> lazy() const
     {
         return lazy_map<TKey, TValue, TCompare>(m_map);
     }
 
     // Returns the begin iterator, useful for other standard library algorithms
-    [[nodiscard]] typename std::map<TKey, TValue, TCompare>::iterator begin()
+    FCPP_NODISCARD typename std::map<TKey, TValue, TCompare>::iterator begin()
     {
         return m_map.begin();
     }
 
     // Returns the const begin iterator, useful for other standard library algorithms
-    [[nodiscard]] typename std::map<TKey, TValue, TCompare>::const_iterator begin() const
+    FCPP_NODISCARD typename std::map<TKey, TValue, TCompare>::const_iterator begin() const
     {
         return m_map.begin();
     }
 
     // Returns the end iterator, useful for other standard library algorithms
-    [[nodiscard]] typename std::map<TKey, TValue, TCompare>::iterator end()
+    FCPP_NODISCARD typename std::map<TKey, TValue, TCompare>::iterator end()
     {
         return m_map.end();
     }
 
     // Returns the const end iterator, useful for other standard library algorithms
-    [[nodiscard]] typename std::map<TKey, TValue, TCompare>::const_iterator end() const
+    FCPP_NODISCARD typename std::map<TKey, TValue, TCompare>::const_iterator end() const
     {
         return m_map.end();
     }
@@ -670,28 +670,7 @@ public:
 
     bool operator ==(const map<TKey, TValue, TCompare>& rhs) const
     {
-#ifdef CPP17_AVAILABLE
-        return std::equal(begin(),
-                          end(),
-                          rhs.begin(),
-                          rhs.end());
-#else
-        if (size() != rhs.size()) {
-            return false;
-        }
-
-        auto it1 = begin();
-        auto it2 = rhs.begin();
-        while (it1 != end() && it2 != rhs.end()) {
-            if (!(*it1 == *it2)) {
-                return false;
-            }
-            it1++;
-            it2++;
-        }
-
-        return true;
-#endif
+        return m_map == rhs.m_map;
     }
 
     bool operator !=(const map<TKey, TValue, TCompare>& rhs) const
@@ -704,7 +683,7 @@ private:
 };
 
 template <class TKey, class TValue, class TCompare>
-[[nodiscard]] map<TKey, TValue, TCompare> lazy_map<TKey, TValue, TCompare>::get() const
+FCPP_NODISCARD map<TKey, TValue, TCompare> lazy_map<TKey, TValue, TCompare>::get() const
 {
     std::map<TKey, TValue, TCompare> materialized(m_compare);
     m_operation([&materialized](const value_type& element) {
