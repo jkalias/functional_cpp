@@ -728,10 +728,9 @@ TEST(VectorTest, FindAllIndicesFilledVector)
 #ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(VectorTest, RemoveAtEmptyVector)
 {
-    vector<int> vector_under_test;
-    EXPECT_DEATH(vector_under_test.remove_at(static_cast<size_t>(-1)), "");
-    EXPECT_DEATH(vector_under_test.remove_at(0), "");
-    EXPECT_DEATH(vector_under_test.remove_at(1), "");
+    EXPECT_DEATH({ vector<int> vector_under_test; vector_under_test.remove_at(static_cast<size_t>(-1)); }, "");
+    EXPECT_DEATH({ vector<int> vector_under_test; vector_under_test.remove_at(0); }, "");
+    EXPECT_DEATH({ vector<int> vector_under_test; vector_under_test.remove_at(1); }, "");
 }
 
 TEST(VectorTest, RemoveAtFilledVectorAboveSize)
@@ -855,6 +854,8 @@ TEST(VectorTest, InsertingAtFilledVector)
 #endif
     const auto augmented_vector = vector_under_test.inserting_at(3, 18);
     EXPECT_EQ(vector<int>({ 1, 4, 2, 18, 5, 8, 3, 1, 7, 1 }), augmented_vector);
+    EXPECT_EQ(vector<int>({ 99, 1, 4, 2, 5, 8, 3, 1, 7, 1 }), vector_under_test.inserting_at(0, 99));
+    EXPECT_EQ(vector<int>({ 1, 4, 2, 5, 8, 3, 1, 7, 1, 99 }), vector_under_test.inserting_at(vector_under_test.size(), 99));
     EXPECT_EQ(vector<int>({ 1, 4, 2, 5, 8, 3, 1, 7, 1 }), vector_under_test);
 }
 

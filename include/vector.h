@@ -1323,8 +1323,12 @@ namespace fcpp {
         FCPP_NODISCARD vector inserting_at(size_t index, const T& element) const
         {
             assert_smaller_or_equal_size(index);
-            auto copy(m_vector);
-            copy.insert(copy.begin() + index, element);
+            std::vector<T> copy;
+            copy.reserve(m_vector.size() + 1);
+            const auto split = m_vector.cbegin() + static_cast<typename std::vector<T>::difference_type>(index);
+            copy.insert(copy.end(), m_vector.cbegin(), split);
+            copy.push_back(element);
+            copy.insert(copy.end(), split, m_vector.cend());
             return vector(std::move(copy));
         }
 
