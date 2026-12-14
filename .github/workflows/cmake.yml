@@ -23,10 +23,10 @@ jobs:
       matrix:
         config:
         - {
-            name: "Windows Latest MSVC (C++11)",
+            name: "Windows Latest MSVC (C++14)",
             os: windows-2022,
             build_type: "Debug",
-            cxx_standard: "11",
+            cxx_standard: "14",
             cc: "cl",
             cxx: "cl",
             generators: "Visual Studio 17 2022",
@@ -56,6 +56,17 @@ jobs:
             cxx_flags: ""
           }
         - {
+            name: "Windows Latest MSVC (C++20)",
+            os: windows-2022,
+            build_type: "Debug",
+            cxx_standard: "20",
+            cc: "cl",
+            cxx: "cl",
+            generators: "Visual Studio 17 2022",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
             name: "Ubuntu Latest GCC (C++11)",
             os: ubuntu-latest,
             build_type: "Debug",
@@ -63,7 +74,7 @@ jobs:
             cc: "gcc",
             cxx: "g++",
             generators: "Ninja",
-            needs_tbb: false,
+            needs_tbb: true,
             cxx_flags: ""
           }
         - {
@@ -74,7 +85,7 @@ jobs:
             cc: "gcc",
             cxx: "g++",
             generators: "Ninja",
-            needs_tbb: false,
+            needs_tbb: true,
             cxx_flags: ""
           }
         - {
@@ -100,7 +111,18 @@ jobs:
             cxx_flags: ""
           }
         - {
-            name: "Ubuntu Latest GCC (C++20, Debug)",
+            name: "Ubuntu Latest GCC (C++17, No TBB)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++20)",
             os: ubuntu-latest,
             build_type: "Debug",
             cxx_standard: "20",
@@ -109,17 +131,6 @@ jobs:
             generators: "Ninja",
             needs_tbb: true,
             cxx_flags: ""
-          }
-        - {
-            name: "Ubuntu Latest GCC (C++17, No Precondition Checks)",
-            os: ubuntu-latest,
-            build_type: "Release",
-            cxx_standard: "17",
-            cc: "gcc",
-            cxx: "g++",
-            generators: "Ninja",
-            needs_tbb: true,
-            cxx_flags: "-DFCPP_NO_PRECONDITION_CHECKS"
           }
         - {
             name: "Ubuntu Latest GCC (C++17, ASan+UBSan)",
@@ -131,6 +142,17 @@ jobs:
             generators: "Ninja",
             needs_tbb: true,
             cxx_flags: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++17, No Precondition Checks)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: "-DFCPP_NO_PRECONDITION_CHECKS"
           }
         - {
             name: "Ubuntu Latest Clang (C++11)",
@@ -166,6 +188,17 @@ jobs:
             cxx_flags: ""
           }
         - {
+            name: "Ubuntu Latest Clang (C++17, No Precondition Checks)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "clang",
+            cxx: "clang++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: "-DFCPP_NO_PRECONDITION_CHECKS"
+          }
+        - {
             name: "macOS Latest Clang (C++11)",
             os: macos-latest,
             build_type: "Debug",
@@ -180,17 +213,6 @@ jobs:
             name: "macOS Latest Clang (C++17)",
             os: macos-latest,
             build_type: "Debug",
-            cxx_standard: "17",
-            cc: "clang",
-            cxx: "clang++",
-            generators: "Xcode",
-            needs_tbb: false,
-            cxx_flags: ""
-          }
-        - {
-            name: "macOS Latest Clang (C++17, Release)",
-            os: macos-latest,
-            build_type: "Release",
             cxx_standard: "17",
             cc: "clang",
             cxx: "clang++",
@@ -246,6 +268,8 @@ jobs:
             -B build
             -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }}
             -DCMAKE_CXX_STANDARD=${{ matrix.config.cxx_standard }}
+            -DFCPP_BUILD_TESTS=ON
+            -DFCPP_WARNINGS_AS_ERRORS=ON
             -G "${{ matrix.config.generators }}"
           )
           if [[ "${{ matrix.config.os }}" == ubuntu* ]]; then
@@ -258,6 +282,28 @@ jobs:
             args+=("-DCMAKE_CXX_FLAGS=${{ matrix.config.cxx_flags }}")
           fi
           cmake "${args[@]}"
+
+      - name: Verify TBB linkage
+        if: startsWith(matrix.config.os, 'ubuntu') && matrix.config.cc == 'gcc'
+        shell: bash
+        run: |
+          commands=$(ninja -C build -t commands unit_tests)
+          link_cmd=$(printf '%s\n' "$commands" | grep -E ' -o tests/unit_tests( |$)')
+          compile_cmd=$(printf '%s\n' "$commands" | grep -E ' -c .*vector_test\.cc($| )')
+          test -n "$link_cmd"
+          test -n "$compile_cmd"
+          echo "unit_tests link: $link_cmd"
+          echo "vector_test compile: $compile_cmd"
+          if [ "${{ matrix.config.needs_tbb }}" = "true" ] && [ "${{ matrix.config.cxx_standard }}" = "11" ]; then
+            ! printf '%s\n' "$link_cmd" | grep -qE '(^|[[:space:]])(-ltbb|[^[:space:]]*libtbb[^[:space:]]*)([[:space:]]|$)'
+            printf '%s\n' "$compile_cmd" | grep -q -- '-DFCPP_NO_PARALLEL_ALGORITHMS'
+          elif [ "${{ matrix.config.needs_tbb }}" = "true" ]; then
+            printf '%s\n' "$link_cmd" | grep -qE '(^|[[:space:]])(-ltbb|[^[:space:]]*libtbb[^[:space:]]*)([[:space:]]|$)'
+            ! printf '%s\n' "$compile_cmd" | grep -q -- '-DFCPP_NO_PARALLEL_ALGORITHMS'
+          else
+            ! printf '%s\n' "$link_cmd" | grep -qE '(^|[[:space:]])(-ltbb|[^[:space:]]*libtbb[^[:space:]]*)([[:space:]]|$)'
+            ! printf '%s\n' "$compile_cmd" | grep -q -- '-DFCPP_NO_PARALLEL_ALGORITHMS'
+          fi
 
       - name: Build
         shell: bash

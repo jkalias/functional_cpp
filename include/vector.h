@@ -621,6 +621,10 @@ namespace fcpp {
         // Performs the functional `filter` algorithm, in which all elements of this instance
         // which match the given predicate are kept (mutating)
         //
+        // The predicate is captured and invoked in place by reference, so `mutable` lambdas
+        // and stateful lvalue functors are supported and mutations to an lvalue predicate
+        // remain visible to the caller after `filter` returns.
+        //
         // example:
         //      fcpp::vector<int> numbers({ 1, 3, -5, 2, -1, 9, -4 });
         //      numbers.filter([](const auto& element) {
@@ -656,6 +660,9 @@ namespace fcpp {
 
 #ifdef PARALLEL_ALGORITHM_AVAILABLE
         // Performs the functional `filter` algorithm in parallel.
+        // Unlike sequential `filter`, the predicate is captured by value as a `const` member
+        // and must be `const`-invocable and thread-safe (`mutable` lambdas and mutating
+        // predicates are rejected to prevent data races under `std::execution::par`).
         // See also the sequential version for more documentation.
         template <typename Filter, typename = std::enable_if_t<std::is_invocable_r_v<bool, Filter, T>>>
         vector& filter_parallel(Filter&& predicate_to_keep)
@@ -1323,6 +1330,9 @@ namespace fcpp {
         FCPP_NODISCARD vector inserting_at(size_t index, const T& element) const
         {
             assert_smaller_or_equal_size(index);
+            // Build the result in a single pre-sized buffer rather than copying and calling
+            // copy.insert(copy.begin() + index, element): avoids a second reallocation and
+            // sidesteps GCC 15 Release -Werror=array-bounds false positives on vector::insert.
             std::vector<T> copy;
             copy.reserve(m_vector.size() + 1);
             const auto split = m_vector.cbegin() + static_cast<typename std::vector<T>::difference_type>(index);
@@ -1932,7 +1942,6 @@ namespace fcpp {
                                                        const typename std::vector<U>::const_iterator& vec_end) const
         {
 #endif
-            static_cast<void>(vec_end);
             FCPP_PRECONDITION(m_vector.size() == static_cast<size_t>(std::distance(vec_begin, vec_end)));
             std::vector<std::pair<T, U>> combined_vector;
             combined_vector.reserve(m_vector.size());
@@ -1993,11 +2002,9 @@ namespace fcpp {
                                      const Iterator& vec_begin,
                                      const Iterator& vec_end)
         {
-#ifndef FCPP_NO_PRECONDITION_CHECKS
             const auto vec_size = std::distance(vec_begin, vec_end);
             FCPP_PRECONDITION(static_cast<size_t>(vec_size) <= size()
                               && index <= size() - static_cast<size_t>(vec_size));
-#endif
             std::copy(vec_begin,
                       vec_end,
                       m_vector.begin() + index);
@@ -2014,11 +2021,9 @@ namespace fcpp {
                                                     const Iterator& vec_begin,
                                                     const Iterator& vec_end) const
         {
-#ifndef FCPP_NO_PRECONDITION_CHECKS
             const auto vec_size = std::distance(vec_begin, vec_end);
             FCPP_PRECONDITION(static_cast<size_t>(vec_size) <= size()
                               && index <= size() - static_cast<size_t>(vec_size));
-#endif
             auto replaced_vector(m_vector);
             std::copy(vec_begin,
                       vec_end,
@@ -2028,13 +2033,11 @@ namespace fcpp {
 
         void assert_smaller_size(size_t index) const
         {
-            static_cast<void>(index);
             FCPP_PRECONDITION(index < size());
         }
 
         void assert_smaller_or_equal_size(size_t index) const
         {
-            static_cast<void>(index);
             FCPP_PRECONDITION(index <= size());
         }
     };

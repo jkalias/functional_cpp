@@ -13,13 +13,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 message(STATUS "C++ standard version: ${CMAKE_CXX_STANDARD}")
 
-include(CTest)
+string(COMPARE EQUAL "${CMAKE_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}" _fcpp_is_top_level)
 
-if(WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+option(FCPP_BUILD_TESTS "Build fcpp unit tests" ${_fcpp_is_top_level})
+option(FCPP_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ${_fcpp_is_top_level})
+option(FCPP_ENABLE_PARALLEL_ALGORITHMS "Enable C++17 parallel algorithms" ON)
+
+if(WIN32 AND _fcpp_is_top_level)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
 
-if(MSVC AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+if(MSVC AND _fcpp_is_top_level)
     set(CMAKE_CONFIGURATION_TYPES "Debug;Release")
 endif()
 
@@ -29,8 +33,10 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 # Build the library
 add_subdirectory(src)
 
-# Fetch GoogleTest and build tests only when BUILD_TESTING is enabled
-if(BUILD_TESTING)
+# Fetch GoogleTest and build tests only when FCPP_BUILD_TESTS is enabled
+if(FCPP_BUILD_TESTS)
+    enable_testing()
+
     # For Windows: Prevent overriding the parent project's compiler/linker settings
     if(WIN32)
         set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
@@ -61,6 +67,9 @@ foreach(_target IN LISTS _fcpp_targets)
             /Zc:__cplusplus
             $<$<CONFIG:Release>:/Ox;/Ob2;/Oi;/Ot;/Oy;/GT;/GL>
         )
+        if(FCPP_WARNINGS_AS_ERRORS)
+            target_compile_options(${_target} PRIVATE /WX)
+        endif()
         target_link_options(${_target} PRIVATE
             $<$<CONFIG:Release>:/OPT:REF;/OPT:ICF;/INCREMENTAL:NO;/LTCG>
         )
@@ -73,7 +82,9 @@ foreach(_target IN LISTS _fcpp_targets)
             -Wunused
             -Woverloaded-virtual
             -Wnon-virtual-dtor
-            -Werror
         )
+        if(FCPP_WARNINGS_AS_ERRORS)
+            target_compile_options(${_target} PRIVATE -Werror)
+        endif()
     endif()
 endforeach()

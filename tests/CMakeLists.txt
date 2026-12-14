@@ -21,7 +21,3 @@ set_property(TARGET ${EXENAME} PROPERTY FOLDER "executables")
 # command, but this does not work for Xcode on macOS, therefore we chose
 # the legacy gtest_add_tests command
 gtest_add_tests(TARGET ${EXENAME} TEST_PREFIX fp:)
-
-# Adds logic to copy executable to destination directory
-install (TARGETS ${EXENAME}
-		 RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin)

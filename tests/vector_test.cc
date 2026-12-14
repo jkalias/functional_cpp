@@ -224,11 +224,10 @@ TEST(VectorTest, FilterWithMutablePredicate)
 {
     vector<int> vector_under_test({10, 20, 30, 40, 50});
     int calls = 0;
-    vector_under_test.filter([calls](const int& value) mutable {
-        ++calls;
-        return value >= 30 && calls >= 2;
+    vector_under_test.filter([calls](const int&) mutable {
+        return ++calls % 2 == 1;
     });
-    EXPECT_EQ(vector<int>({30, 40, 50}), vector_under_test);
+    EXPECT_EQ(vector<int>({10, 30, 50}), vector_under_test);
 
     struct counting_predicate
     {
@@ -236,13 +235,13 @@ TEST(VectorTest, FilterWithMutablePredicate)
         bool operator()(const int& value)
         {
             ++invocations;
-            return value > 35;
+            return value >= 30;
         }
     };
 
     counting_predicate predicate;
     vector_under_test.filter(predicate);
-    EXPECT_EQ(vector<int>({40, 50}), vector_under_test);
+    EXPECT_EQ(vector<int>({30, 50}), vector_under_test);
     EXPECT_EQ(3, predicate.invocations);
 }
 

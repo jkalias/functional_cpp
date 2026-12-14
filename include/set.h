@@ -387,11 +387,7 @@ namespace fcpp {
                     const auto materialized_vector = vector.get();
                     std::set<UKey> distinct_values(materialized_vector.begin(), materialized_vector.end());
                     auto it = distinct_values.begin();
-#ifdef FCPP_NO_PRECONDITION_CHECKS
-                    previous([&it, &consumer](const TKey& key) {
-#else
                     previous([&distinct_values, &it, &consumer](const TKey& key) {
-#endif
                         FCPP_PRECONDITION(it != distinct_values.end());
                         consumer({key, *it});
                         ++it;
@@ -1133,7 +1129,6 @@ namespace fcpp {
 
         void assert_smaller_size(const size_t index) const
         {
-            static_cast<void>(index);
             FCPP_PRECONDITION(index < size());
         }
 
