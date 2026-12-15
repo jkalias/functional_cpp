@@ -414,7 +414,7 @@ numbers.none_of([](const int& number) {
 ### Parallel algorithms
 Since C++17 several STL algorithms can be executed in parallel.
 
-Clang (on macOS and Linux) does not yet enable the C++17 parallel execution model; however, when `FCPP_ENABLE_PARALLEL_ALGORITHMS` is `ON` (default) on Windows (MSVC) and Linux (GCC), an `fcpp::vector` supports the following parallel algorithms (on Linux, CMake uses TBB via `find_package(TBB QUIET)` if installed, or `libstdc++`'s serial fallback on GCC 10+ when TBB is absent; see [TBB policy](#tbb-policy) and pass `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to disable `<execution>`):
+fcpp disables its parallel algorithms when compiled with Clang (on any platform, regardless of the standard library). When `FCPP_ENABLE_PARALLEL_ALGORITHMS` is `ON` (default) on Windows (MSVC) and Linux (GCC), an `fcpp::vector` supports the following parallel algorithms (on Linux, CMake uses TBB via `find_package(TBB QUIET)` if installed, or `libstdc++`'s serial fallback on GCC 10+ when TBB is absent; see [TBB policy](#tbb-policy) and pass `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to disable `<execution>`):
 ```c++
 for_each_parallel
 map_parallel
@@ -427,7 +427,7 @@ any_of_parallel
 none_of_parallel
 ```
 
-Unlike sequential `filter`, `filter_parallel` captures its predicate by value as a `const` member and requires a `const`-invocable, thread-safe predicate (`mutable` lambdas and mutating predicates are rejected to prevent data races under `std::execution::par`).
+Unlike sequential `filter`, `filter_parallel` copies (or moves) its predicate and always invokes it as `const`, so a predicate without a `const` call operator (e.g. a `mutable` lambda) does not compile. A `const` predicate can still mutate shared state, for example through a reference capture; under `std::execution::par` that is a data race, and nothing in fcpp prevents it. Making the predicate thread-safe is the caller's responsibility.
 
 ## Functional set usage (fcpp::set)
 ### difference, union, intersection (works with fcpp::set and std::set)

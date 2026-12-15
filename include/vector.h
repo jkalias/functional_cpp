@@ -660,9 +660,12 @@ namespace fcpp {
 
 #ifdef PARALLEL_ALGORITHM_AVAILABLE
         // Performs the functional `filter` algorithm in parallel.
-        // Unlike sequential `filter`, the predicate is captured by value as a `const` member
-        // and must be `const`-invocable and thread-safe (`mutable` lambdas and mutating
-        // predicates are rejected to prevent data races under `std::execution::par`).
+        // Unlike sequential `filter`, the predicate is copied (or moved) into a lambda whose
+        // call operator is `const`, so it is always invoked as `const`. A predicate without a
+        // `const` call operator (e.g. a `mutable` lambda) therefore does not compile.
+        // This does not make the predicate thread-safe: a `const` predicate can still mutate
+        // shared state, e.g. through a reference capture, which is a data race under
+        // `std::execution::par`. Making the predicate thread-safe is the caller's responsibility.
         // See also the sequential version for more documentation.
         template <typename Filter, typename = std::enable_if_t<std::is_invocable_r_v<bool, Filter, T>>>
         vector& filter_parallel(Filter&& predicate_to_keep)
