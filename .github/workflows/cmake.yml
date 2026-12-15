@@ -21,61 +21,209 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: 
+        config:
         - {
-            name: "Windows Latest MSVC (C++11)",
+            name: "Windows Latest MSVC (C++14)",
             os: windows-2022,
             build_type: "Debug",
+            cxx_standard: "14",
             cc: "cl",
             cxx: "cl",
-            environment_script: "C:/Program Files (x86)/Microsoft Visual Studio/2019/Enterprise/VC/Auxiliary/Build/vcvars64.bat",
-            generators: "Visual Studio 17 2022"
+            generators: "Visual Studio 17 2022",
+            needs_tbb: false,
+            cxx_flags: ""
           }
         - {
             name: "Windows Latest MSVC (C++17)",
             os: windows-2022,
             build_type: "Debug",
+            cxx_standard: "17",
             cc: "cl",
             cxx: "cl",
-            environment_script: "C:/Program Files (x86)/Microsoft Visual Studio/2019/Enterprise/VC/Auxiliary/Build/vcvars64.bat",
-            generators: "Visual Studio 17 2022"
+            generators: "Visual Studio 17 2022",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Windows Latest MSVC (C++17, Release)",
+            os: windows-2022,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "cl",
+            cxx: "cl",
+            generators: "Visual Studio 17 2022",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Windows Latest MSVC (C++20)",
+            os: windows-2022,
+            build_type: "Debug",
+            cxx_standard: "20",
+            cc: "cl",
+            cxx: "cl",
+            generators: "Visual Studio 17 2022",
+            needs_tbb: false,
+            cxx_flags: ""
           }
         - {
             name: "Ubuntu Latest GCC (C++11)",
             os: ubuntu-latest,
             build_type: "Debug",
+            cxx_standard: "11",
             cc: "gcc",
             cxx: "g++",
-            generators: "Ninja"
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++11, Release)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "11",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: ""
           }
         - {
             name: "Ubuntu Latest GCC (C++17)",
             os: ubuntu-latest,
             build_type: "Debug",
+            cxx_standard: "17",
             cc: "gcc",
             cxx: "g++",
-            generators: "Ninja"
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++17, Release)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++17, No TBB)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++20)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "20",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++17, ASan+UBSan)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+          }
+        - {
+            name: "Ubuntu Latest GCC (C++17, No Precondition Checks)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cxx_flags: "-DFCPP_NO_PRECONDITION_CHECKS"
+          }
+        - {
+            name: "Ubuntu Latest Clang (C++11)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "11",
+            cc: "clang",
+            cxx: "clang++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest Clang (C++17)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "17",
+            cc: "clang",
+            cxx: "clang++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest Clang (C++17, Release)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "clang",
+            cxx: "clang++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: ""
+          }
+        - {
+            name: "Ubuntu Latest Clang (C++17, No Precondition Checks)",
+            os: ubuntu-latest,
+            build_type: "Release",
+            cxx_standard: "17",
+            cc: "clang",
+            cxx: "clang++",
+            generators: "Ninja",
+            needs_tbb: false,
+            cxx_flags: "-DFCPP_NO_PRECONDITION_CHECKS"
           }
         - {
             name: "macOS Latest Clang (C++11)",
             os: macos-latest,
             build_type: "Debug",
+            cxx_standard: "11",
             cc: "clang",
             cxx: "clang++",
-            generators: "Xcode"
+            generators: "Xcode",
+            needs_tbb: false,
+            cxx_flags: ""
           }
         - {
             name: "macOS Latest Clang (C++17)",
             os: macos-latest,
             build_type: "Debug",
+            cxx_standard: "17",
             cc: "clang",
             cxx: "clang++",
-            generators: "Xcode"
+            generators: "Xcode",
+            needs_tbb: false,
+            cxx_flags: ""
           }
 
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Print env
         run: |
@@ -90,13 +238,20 @@ jobs:
           cmake --version
 
       - name: Install dependencies on ubuntu
-        if: startsWith(matrix.config.name, 'Ubuntu Latest GCC')
+        if: startsWith(matrix.config.os, 'ubuntu')
         run: |
           sudo apt-get update
-          sudo apt-get install ninja-build cmake libtbb-dev
+          packages=(ninja-build cmake)
+          if [ "${{ matrix.config.needs_tbb }}" = "true" ]; then
+            packages+=(libtbb-dev)
+          fi
+          if [ "${{ matrix.config.cc }}" = "clang" ] && ! command -v clang++ >/dev/null 2>&1; then
+            packages+=(clang)
+          fi
+          sudo apt-get install -y "${packages[@]}"
           ninja --version
           cmake --version
-          gcc --version
+          ${{ matrix.config.cxx }} --version
 
       - name: Install dependencies on macos
         if: startsWith(matrix.config.os, 'macos')
@@ -104,29 +259,51 @@ jobs:
           brew install cmake ninja
           ninja --version
           cmake --version
-          
-      - name: Configure C++11
+
+      - name: Configure
         shell: bash
-        if: contains(matrix.config.name, 'C++11')
         run: |
-          mkdir build
-          cmake \
-            -S . \
-            -B build \
-            -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }} \
+          args=(
+            -S .
+            -B build
+            -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }}
+            -DCMAKE_CXX_STANDARD=${{ matrix.config.cxx_standard }}
+            -DFCPP_BUILD_TESTS=ON
+            -DFCPP_WARNINGS_AS_ERRORS=ON
             -G "${{ matrix.config.generators }}"
-      
-      - name: Configure C++17
+          )
+          if [[ "${{ matrix.config.os }}" == ubuntu* ]]; then
+            args+=(
+              -DCMAKE_C_COMPILER=${{ matrix.config.cc }}
+              -DCMAKE_CXX_COMPILER=${{ matrix.config.cxx }}
+            )
+          fi
+          if [ -n "${{ matrix.config.cxx_flags }}" ]; then
+            args+=("-DCMAKE_CXX_FLAGS=${{ matrix.config.cxx_flags }}")
+          fi
+          cmake "${args[@]}"
+
+      - name: Verify TBB linkage
+        if: startsWith(matrix.config.os, 'ubuntu') && matrix.config.cc == 'gcc'
         shell: bash
-        if: contains(matrix.config.name, 'C++17')
         run: |
-          mkdir build
-          cmake \
-            -S . \
-            -B build \
-            -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }} \
-            -DCMAKE_CXX_STANDARD=17 \
-            -G "${{ matrix.config.generators }}"
+          commands=$(ninja -C build -t commands unit_tests)
+          link_cmd=$(printf '%s\n' "$commands" | grep -E ' -o tests/unit_tests( |$)')
+          compile_cmd=$(printf '%s\n' "$commands" | grep -E ' -c .*vector_test\.cc($| )')
+          test -n "$link_cmd"
+          test -n "$compile_cmd"
+          echo "unit_tests link: $link_cmd"
+          echo "vector_test compile: $compile_cmd"
+          if [ "${{ matrix.config.needs_tbb }}" = "true" ] && [ "${{ matrix.config.cxx_standard }}" = "11" ]; then
+            ! printf '%s\n' "$link_cmd" | grep -qE '(^|[[:space:]])(-ltbb|[^[:space:]]*libtbb[^[:space:]]*)([[:space:]]|$)'
+            printf '%s\n' "$compile_cmd" | grep -q -- '-DFCPP_NO_PARALLEL_ALGORITHMS'
+          elif [ "${{ matrix.config.needs_tbb }}" = "true" ]; then
+            printf '%s\n' "$link_cmd" | grep -qE '(^|[[:space:]])(-ltbb|[^[:space:]]*libtbb[^[:space:]]*)([[:space:]]|$)'
+            ! printf '%s\n' "$compile_cmd" | grep -q -- '-DFCPP_NO_PARALLEL_ALGORITHMS'
+          else
+            ! printf '%s\n' "$link_cmd" | grep -qE '(^|[[:space:]])(-ltbb|[^[:space:]]*libtbb[^[:space:]]*)([[:space:]]|$)'
+            ! printf '%s\n' "$compile_cmd" | grep -q -- '-DFCPP_NO_PARALLEL_ALGORITHMS'
+          fi
 
       - name: Build
         shell: bash
@@ -135,29 +312,14 @@ jobs:
       - name: Run tests on Windows
         if: startsWith(matrix.config.os, 'windows')
         shell: bash
-        run: |
-          status=$?
-          cmd="build/bin/${{ matrix.config.build_type }}/unit_tests"
-          $cmd
-          status=$?
-          [ $status -eq 0 ] && exit 0 || exit 1
-          
-      - name: Run tests on macos
+        run: build/bin/${{ matrix.config.build_type }}/unit_tests
+
+      - name: Run tests on macOS
         if: startsWith(matrix.config.os, 'macos')
         shell: bash
-        run: |
-          status=$?
-          cmd="build/tests/${{ matrix.config.build_type }}/unit_tests"
-          $cmd
-          status=$?
-          [ $status -eq 0 ] && exit 0 || exit 1
-        
+        run: build/tests/${{ matrix.config.build_type }}/unit_tests
+
       - name: Run tests on Ubuntu
-        if: startsWith(matrix.config.name, 'Ubuntu Latest GCC')
+        if: startsWith(matrix.config.os, 'ubuntu')
         shell: bash
-        run: |
-          status=$?
-          cmd="./build/tests/unit_tests"
-          $cmd
-          status=$?
-          [ $status -eq 0 ] && exit 0 || exit 1
+        run: ./build/tests/unit_tests

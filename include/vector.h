@@ -110,7 +110,7 @@ namespace fcpp {
 #else
         template <typename U, typename Transform>
 #endif
-        [[nodiscard]] lazy_vector<U> map(Transform&& transform) const
+        FCPP_NODISCARD lazy_vector<U> map(Transform&& transform) const
         {
             const auto previous = m_operation;
             const auto capacity_hint = m_capacity_hint;
@@ -131,7 +131,7 @@ namespace fcpp {
 #else
         template <typename U, typename Transform>
 #endif
-        [[nodiscard]] lazy_vector<U> mapped(Transform&& transform) const
+        FCPP_NODISCARD lazy_vector<U> mapped(Transform&& transform) const
         {
             return map<U>(std::forward<Transform>(transform));
         }
@@ -156,7 +156,7 @@ namespace fcpp {
 #else
         template <typename Filter>
 #endif
-        [[nodiscard]] lazy_vector filter(Filter&& predicate_to_keep) const
+        FCPP_NODISCARD lazy_vector filter(Filter&& predicate_to_keep) const
         {
             const auto previous = m_operation;
             const auto capacity_hint = m_capacity_hint;
@@ -179,7 +179,7 @@ namespace fcpp {
 #else
         template <typename Filter>
 #endif
-        [[nodiscard]] lazy_vector filtered(Filter&& predicate_to_keep) const
+        FCPP_NODISCARD lazy_vector filtered(Filter&& predicate_to_keep) const
         {
             return filter(std::forward<Filter>(predicate_to_keep));
         }
@@ -203,7 +203,7 @@ namespace fcpp {
         //                          (53, "John"),
         //                       })
         template <typename U>
-        [[nodiscard]] lazy_vector<std::pair<T, U>> zip(const vector<U>& vector) const
+        FCPP_NODISCARD lazy_vector<std::pair<T, U>> zip(const vector<U>& vector) const
         {
             const auto previous = m_operation;
             const auto capacity_hint = m_capacity_hint;
@@ -225,7 +225,7 @@ namespace fcpp {
         // lazy vector is a tuple of this instance's element (first) and the std::vector's element
         // (second) at the same index. The sizes of the two vectors must be equal.
         template <typename U>
-        [[nodiscard]] lazy_vector<std::pair<T, U>> zip(const std::vector<U>& vector) const
+        FCPP_NODISCARD lazy_vector<std::pair<T, U>> zip(const std::vector<U>& vector) const
         {
             const auto previous = m_operation;
             const auto capacity_hint = m_capacity_hint;
@@ -248,7 +248,7 @@ namespace fcpp {
         // element (second) at the same index. The sizes of the two lazy vectors must be equal.
         // The right-hand lazy vector is materialized internally when a terminal operation is called.
         template <typename U>
-        [[nodiscard]] lazy_vector<std::pair<T, U>> zip(const lazy_vector<U>& vector) const
+        FCPP_NODISCARD lazy_vector<std::pair<T, U>> zip(const lazy_vector<U>& vector) const
         {
             const auto previous = m_operation;
             const auto capacity_hint = m_capacity_hint;
@@ -286,7 +286,7 @@ namespace fcpp {
 #else
         template <typename Sortable>
 #endif
-        [[nodiscard]] lazy_vector sort(Sortable&& comparison_predicate) const
+        FCPP_NODISCARD lazy_vector sort(Sortable&& comparison_predicate) const
         {
             const auto previous = m_operation;
             const auto capacity_hint = m_capacity_hint;
@@ -321,7 +321,7 @@ namespace fcpp {
         //
         // outcome:
         //      sorted_numbers -> fcpp::vector<int>({ -4, 1, 3, 9 })
-        [[nodiscard]] lazy_vector sort_ascending() const
+        FCPP_NODISCARD lazy_vector sort_ascending() const
         {
             return sort(std::less<T>());
         }
@@ -338,7 +338,7 @@ namespace fcpp {
         //
         // outcome:
         //      sorted_numbers -> fcpp::vector<int>({ 9, 3, 1, -4 })
-        [[nodiscard]] lazy_vector sort_descending() const
+        FCPP_NODISCARD lazy_vector sort_descending() const
         {
             return sort(std::greater<T>());
         }
@@ -374,7 +374,7 @@ namespace fcpp {
         }
 
         // Materializes this lazy vector to a functional vector, executing all stored operations.
-        [[nodiscard]] vector<T> get() const;
+        FCPP_NODISCARD vector<T> get() const;
 
     private:
         std::function<void(const std::function<void(const T&)>&)> m_operation;
@@ -396,13 +396,13 @@ namespace fcpp {
         {
         }
 
-        explicit vector(const std::vector<T>& vector)
-            : m_vector(vector)
+        explicit vector(const std::vector<T>& other)
+            : m_vector(other)
         {
         }
 
-        explicit vector(std::vector<T>&& vector)
-            : m_vector(std::move(vector))
+        explicit vector(std::vector<T>&& other)
+            : m_vector(std::move(other))
         {
         }
 
@@ -621,6 +621,10 @@ namespace fcpp {
         // Performs the functional `filter` algorithm, in which all elements of this instance
         // which match the given predicate are kept (mutating)
         //
+        // The predicate is captured and invoked in place by reference, so `mutable` lambdas
+        // and stateful lvalue functors are supported and mutations to an lvalue predicate
+        // remain visible to the caller after `filter` returns.
+        //
         // example:
         //      fcpp::vector<int> numbers({ 1, 3, -5, 2, -1, 9, -4 });
         //      numbers.filter([](const auto& element) {
@@ -648,14 +652,20 @@ namespace fcpp {
         {
             m_vector.erase(std::remove_if(m_vector.begin(),
                                           m_vector.end(),
-                                          [predicate=std::forward<Filter>(predicate_to_keep)](const T& element){
-                                              return !predicate(element);
+                                          [&predicate_to_keep](const T& element){
+                                              return !predicate_to_keep(element);
                                           }), m_vector.end());
             return *this;
         }
 
 #ifdef PARALLEL_ALGORITHM_AVAILABLE
         // Performs the functional `filter` algorithm in parallel.
+        // Unlike sequential `filter`, the predicate is copied (or moved) into a lambda whose
+        // call operator is `const`, so it is always invoked as `const`. A predicate without a
+        // `const` call operator (e.g. a `mutable` lambda) therefore does not compile.
+        // This does not make the predicate thread-safe: a `const` predicate can still mutate
+        // shared state, e.g. through a reference capture, which is a data race under
+        // `std::execution::par`. Making the predicate thread-safe is the caller's responsibility.
         // See also the sequential version for more documentation.
         template <typename Filter, typename = std::enable_if_t<std::is_invocable_r_v<bool, Filter, T>>>
         vector& filter_parallel(Filter&& predicate_to_keep)
@@ -754,7 +764,7 @@ namespace fcpp {
         // outcome:
         //      input_vector -> fcpp::vector<int>({ 1, 3, -5, 2, -1, 9, -4 });
         //      reversed_vector -> fcpp::vector<int>({ -4, 9, -1, 2, -5, 3, 1 })
-        [[nodiscard]] vector reversed() const
+        FCPP_NODISCARD vector reversed() const
         {
             std::vector<T> reversed_vector(m_vector.crbegin(), m_vector.crend());
             return vector(std::move(reversed_vector));
@@ -798,12 +808,12 @@ namespace fcpp {
         //          zipped_vector.insert_back(tuple);
         //      }
         template <typename U>
-        [[nodiscard]] vector<std::pair<T, U>> zip(const vector<U>& vector) const
+        FCPP_NODISCARD vector<std::pair<T, U>> zip(const vector<U>& other) const
         {
 #ifdef CPP17_AVAILABLE
-            return zip_impl(vector.begin(), vector.end());
+            return zip_impl(other.begin(), other.end());
 #else
-            return zip_impl<U>(vector.begin(), vector.end());
+            return zip_impl<U>(other.begin(), other.end());
 #endif
         }
 
@@ -834,12 +844,12 @@ namespace fcpp {
         //          zipped_vector.insert_back(tuple);
         //      }
         template <typename U>
-        [[nodiscard]] vector<std::pair<T, U>> zip(const std::vector<U>& vector) const
+        FCPP_NODISCARD vector<std::pair<T, U>> zip(const std::vector<U>& other) const
         {
 #ifdef CPP17_AVAILABLE
-            return zip_impl(vector.cbegin(), vector.cend());
+            return zip_impl(other.cbegin(), other.cend());
 #else
-            return zip_impl<U>(vector.cbegin(), vector.cend());
+            return zip_impl<U>(other.cbegin(), other.cend());
 #endif
         }
 
@@ -866,7 +876,7 @@ namespace fcpp {
         //          zipped_vector.insert_back(tuple);
         //      }
         template <typename U>
-        [[nodiscard]] vector<std::pair<T, U>> zip(const std::initializer_list<U>& list) const
+        FCPP_NODISCARD vector<std::pair<T, U>> zip(const std::initializer_list<U>& list) const
         {
 #ifdef CPP17_AVAILABLE
             return zip_impl(list.begin(), list.end());
@@ -1025,7 +1035,7 @@ namespace fcpp {
         //
         // outcome:
         //      sorted_numbers -> fcpp::vector({-4, 1, 3, 9});
-        [[nodiscard]] vector sorted_ascending() const
+        FCPP_NODISCARD vector sorted_ascending() const
         {
             return sorted(std::less<T>());
         }
@@ -1033,7 +1043,7 @@ namespace fcpp {
 #ifdef PARALLEL_ALGORITHM_AVAILABLE
         // Performs the `sorted_ascending` algorithm in parallel.
         // See also the sequential version for more documentation.
-        [[nodiscard]] vector sorted_ascending_parallel() const
+        FCPP_NODISCARD vector sorted_ascending_parallel() const
         {
             return sorted_parallel(std::less<T>());
         }
@@ -1047,7 +1057,7 @@ namespace fcpp {
         //
         // outcome:
         //      sorted_numbers -> fcpp::vector({9, 3, 1, -4});
-        [[nodiscard]] vector sorted_descending() const
+        FCPP_NODISCARD vector sorted_descending() const
         {
             return sorted(std::greater<T>());
         }
@@ -1055,7 +1065,7 @@ namespace fcpp {
 #ifdef PARALLEL_ALGORITHM_AVAILABLE
         // Performs the `sorted_descending` algorithm in parallel.
         // See also the sequential version for more documentation.
-        [[nodiscard]] vector sorted_descending_parallel() const
+        FCPP_NODISCARD vector sorted_descending_parallel() const
         {
             return sorted_parallel(std::greater<T>());
         }
@@ -1103,7 +1113,7 @@ namespace fcpp {
         //      index_of_one.value() -> 0
         //      index_of_one.has_value() -> true
         //      index_of_nine.has_value() -> false
-        [[nodiscard]] fcpp::optional_t<size_t> find_first_index(const T& element) const
+        FCPP_NODISCARD fcpp::optional_t<size_t> find_first_index(const T& element) const
         {
             auto const it = std::find(m_vector.cbegin(),
                                       m_vector.cend(),
@@ -1128,7 +1138,7 @@ namespace fcpp {
         //      index_of_one.value() -> 8
         //      index_of_one.has_value() -> true
         //      index_of_nine.has_value() -> false
-        [[nodiscard]] fcpp::optional_t<size_t> find_last_index(const T& element) const
+        FCPP_NODISCARD fcpp::optional_t<size_t> find_last_index(const T& element) const
         {
             auto const it = std::find(m_vector.crbegin(),
                                       m_vector.crend(),
@@ -1150,7 +1160,7 @@ namespace fcpp {
         // outcome:
         //      indices_of_one -> { 0, 6, 8 }
         //      indices_of_ten -> empty vector
-        [[nodiscard]] std::vector<size_t> find_all_indices(const T& element) const
+        FCPP_NODISCARD std::vector<size_t> find_all_indices(const T& element) const
         {
             std::vector<size_t> indices;
             auto it = std::find(m_vector.cbegin(),
@@ -1187,7 +1197,7 @@ namespace fcpp {
         //
         // outcome:
         //      shorter_vector -> fcpp::vector<int>({1, 4, 2, 5, 3, 1, 7, 1});
-        [[nodiscard]] vector removing_at(size_t index) const
+        FCPP_NODISCARD vector removing_at(size_t index) const
         {
             assert_smaller_size(index);
             auto copy(m_vector);
@@ -1217,7 +1227,7 @@ namespace fcpp {
         //
         // outcome:
         //      shorter_vector -> fcpp::vector<int>({1, 4, 2, 5, 8, 3, 1, 7});
-        [[nodiscard]] vector removing_back() const
+        FCPP_NODISCARD vector removing_back() const
         {
             auto copy(m_vector);
             copy.pop_back();
@@ -1248,7 +1258,7 @@ namespace fcpp {
         //
         // outcome:
         //      shorter_numbers -> fcpp::vector<int>({4, 2, 5, 8, 3, 1, 7, 1});
-        [[nodiscard]] vector removing_front() const
+        FCPP_NODISCARD vector removing_front() const
         {
             if (size() == 0) {
                 return *this;
@@ -1285,7 +1295,7 @@ namespace fcpp {
         //
         // outcome:
         //        shorter_vector -> fcpp::vector<int>({ 1, 4, 3, 1, 7, 1 })
-        [[nodiscard]] vector removing_range(index_range range) const
+        FCPP_NODISCARD vector removing_range(index_range range) const
         {
             // See remove_range for why the comparison is written this way.
             if (!range.is_valid || size() <= static_cast<size_t>(range.end)) {
@@ -1320,11 +1330,18 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector({1, 4, 2, 18, 5, 8, 3, 1, 7, 1});
-        [[nodiscard]] vector inserting_at(size_t index, const T& element) const
+        FCPP_NODISCARD vector inserting_at(size_t index, const T& element) const
         {
             assert_smaller_or_equal_size(index);
-            auto copy(m_vector);
-            copy.insert(copy.begin() + index, element);
+            // Build the result in a single pre-sized buffer rather than copying and calling
+            // copy.insert(copy.begin() + index, element): avoids a second reallocation and
+            // sidesteps GCC 15 Release -Werror=array-bounds false positives on vector::insert.
+            std::vector<T> copy;
+            copy.reserve(m_vector.size() + 1);
+            const auto split = m_vector.cbegin() + static_cast<typename std::vector<T>::difference_type>(index);
+            copy.insert(copy.end(), m_vector.cbegin(), split);
+            copy.push_back(element);
+            copy.insert(copy.end(), split, m_vector.cend());
             return vector(std::move(copy));
         }
 
@@ -1337,9 +1354,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector({1, 4, 2, 9, -5, 6, 5, 8, 3, 1, 7, 1});
-        vector& insert_at(size_t index, const vector<T>& vector)
+        vector& insert_at(size_t index, const vector<T>& other)
         {
-            return insert_at_impl(index, vector.begin(), vector.end());
+            return insert_at_impl(index, other.begin(), other.end());
         }
 
         // Returns a copy by inserting a range of elements starting at the given index (non-mutating)
@@ -1351,9 +1368,9 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector({1, 4, 2, 9, -5, 6, 5, 8, 3, 1, 7, 1});
-        [[nodiscard]] vector inserting_at(size_t index, const vector<T>& vector) const
+        FCPP_NODISCARD vector inserting_at(size_t index, const vector<T>& other) const
         {
-            return inserting_at_impl(index, vector.begin(), vector.end());
+            return inserting_at_impl(index, other.begin(), other.end());
         }
 
         // Inserts a range of elements starting at the given index, therefore changing the vector's contents (mutating)
@@ -1365,9 +1382,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector({1, 4, 2, 9, -5, 6, 5, 8, 3, 1, 7, 1});
-        vector& insert_at(size_t index, const std::vector<T>& vector)
+        vector& insert_at(size_t index, const std::vector<T>& other)
         {
-            return insert_at_impl(index, vector.cbegin(), vector.cend());
+            return insert_at_impl(index, other.cbegin(), other.cend());
         }
 
         // Returns a copy by inserting a range of elements starting at the given index (non-mutating)
@@ -1379,9 +1396,9 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector({1, 4, 2, 9, -5, 6, 5, 8, 3, 1, 7, 1});
-        [[nodiscard]] vector inserting_at(size_t index, const std::vector<T>& vector) const
+        FCPP_NODISCARD vector inserting_at(size_t index, const std::vector<T>& other) const
         {
-            return inserting_at_impl(index, vector.cbegin(), vector.cend());
+            return inserting_at_impl(index, other.cbegin(), other.cend());
         }
 
         // Inserts a range of elements starting at the given index, therefore changing the vector's contents (mutating)
@@ -1407,7 +1424,7 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector({1, 4, 2, 9, -5, 6, 5, 8, 3, 1, 7, 1});
-        [[nodiscard]] vector inserting_at(size_t index, std::initializer_list<T> list) const
+        FCPP_NODISCARD vector inserting_at(size_t index, std::initializer_list<T> list) const
         {
             return inserting_at(index, std::vector<T>(std::move(list)));
         }
@@ -1447,7 +1464,7 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector({1, 4, 2, 5, 8, 3, 1, 7, 1, 18});
-        [[nodiscard]] vector inserting_back(T value) const
+        FCPP_NODISCARD vector inserting_back(T value) const
         {
             auto augmented_vector(m_vector);
             augmented_vector.push_back(std::move(value));
@@ -1462,7 +1479,7 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector({18, 1, 4, 2, 5, 8, 3, 1, 7, 1});
-        [[nodiscard]] vector inserting_front(T value) const
+        FCPP_NODISCARD vector inserting_front(T value) const
         {
             return inserting_at(0, value);
         }
@@ -1475,9 +1492,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector<int>({ 4, 5, 6, 1, 2, 3 });
-        vector& insert_back(const vector<T>& vector)
+        vector& insert_back(const vector<T>& other)
         {
-            return insert_back_range_impl(vector.begin(), vector.end());
+            return insert_back_range_impl(other.begin(), other.end());
         }
 
         // Inserts a range of values at the beginning of the vector in place (mutating)
@@ -1488,9 +1505,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector<int>({ 1, 2, 3, 4, 5, 6 });
-        vector& insert_front(const vector<T>& vector)
+        vector& insert_front(const vector<T>& other)
         {
-            return insert_front_range_impl(vector.begin(), vector.end());
+            return insert_front_range_impl(other.begin(), other.end());
         }
 
         // Makes a copy of the vector, inserts a range of values at the end of the copy, and returns the copy (non-mutating)
@@ -1501,9 +1518,9 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector<int>({ 4, 5, 6, 1, 2, 3 });
-        [[nodiscard]] vector inserting_back(const vector<T>& vector) const
+        FCPP_NODISCARD vector inserting_back(const vector<T>& other) const
         {
-            return inserting_back_range_impl(vector.begin(), vector.end());
+            return inserting_back_range_impl(other.begin(), other.end());
         }
 
         // Makes a copy of the vector, inserts a range of values at the beginning of the copy, and returns the copy (non-mutating)
@@ -1514,9 +1531,9 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector<int>({ 1, 2, 3, 4, 5, 6 });
-        [[nodiscard]] vector inserting_front(const vector<T>& vector) const
+        FCPP_NODISCARD vector inserting_front(const vector<T>& other) const
         {
-            return inserting_front_range_impl(vector.begin(), vector.end());
+            return inserting_front_range_impl(other.begin(), other.end());
         }
 
         // Inserts a range of values at the end of the vector in place (mutating)
@@ -1527,9 +1544,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector<int>({ 4, 5, 6, 1, 2, 3 });
-        vector& insert_back(const std::vector<T>& vector)
+        vector& insert_back(const std::vector<T>& other)
         {
-            return insert_back_range_impl(vector.cbegin(), vector.cend());
+            return insert_back_range_impl(other.cbegin(), other.cend());
         }
 
         // Inserts a range of values at the beginning of the vector in place (mutating)
@@ -1540,9 +1557,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector<int>({ 1, 2, 3, 4, 5, 6 });
-        vector& insert_front(const std::vector<T>& vector)
+        vector& insert_front(const std::vector<T>& other)
         {
-            return insert_front_range_impl(vector.cbegin(), vector.cend());
+            return insert_front_range_impl(other.cbegin(), other.cend());
         }
 
         // Makes a copy of the vector, inserts a range of values at the end of the copy, and returns the copy (non-mutating)
@@ -1553,9 +1570,9 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector<int>({ 4, 5, 6, 1, 2, 3 });
-        [[nodiscard]] vector inserting_back(const std::vector<T>& vector) const
+        FCPP_NODISCARD vector inserting_back(const std::vector<T>& other) const
         {
-            return inserting_back_range_impl(vector.cbegin(), vector.cend());
+            return inserting_back_range_impl(other.cbegin(), other.cend());
         }
 
         // Makes a copy of the vector, inserts a range of values at the beginning of the copy, and returns the copy (non-mutating)
@@ -1566,9 +1583,9 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector<int>({ 1, 2, 3, 4, 5, 6 });
-        [[nodiscard]] vector inserting_front(const std::vector<T>& vector) const
+        FCPP_NODISCARD vector inserting_front(const std::vector<T>& other) const
         {
-            return inserting_front_range_impl(vector.cbegin(), vector.cend());
+            return inserting_front_range_impl(other.cbegin(), other.cend());
         }
 
         // Inserts a range of values at the end of the vector in place (mutating)
@@ -1605,7 +1622,7 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector<int>({ 4, 5, 6, 1, 2, 3 });
-        [[nodiscard]] vector inserting_back(const std::initializer_list<T>& list) const
+        FCPP_NODISCARD vector inserting_back(const std::initializer_list<T>& list) const
         {
             return inserting_back(std::vector<T>(list));
         }
@@ -1618,7 +1635,7 @@ namespace fcpp {
         //
         // outcome:
         //      augmented_numbers -> fcpp::vector<int>({ 1, 2, 3, 4, 5, 6 });
-        [[nodiscard]] vector inserting_front(const std::initializer_list<T>& list) const
+        FCPP_NODISCARD vector inserting_front(const std::initializer_list<T>& list) const
         {
             return inserting_front(std::vector<T>(list));
         }
@@ -1631,9 +1648,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector({ 1, 4, 2, 5, 9, -10, 8, 7, 1 })
-        vector& replace_range_at(size_t index, const vector<T>& vector)
+        vector& replace_range_at(size_t index, const vector<T>& other)
         {
-            return replace_range_at_imp(index, vector.begin(), vector.end());
+            return replace_range_at_imp(index, other.begin(), other.end());
         }
 
         // Replaces the existing contents starting at `index` with the contents of the given vector (mutating)
@@ -1644,9 +1661,9 @@ namespace fcpp {
         //
         // outcome:
         //      numbers -> fcpp::vector({ 1, 4, 2, 5, 9, -10, 8, 7, 1 })
-        vector& replace_range_at(size_t index, const std::vector<T>& vector)
+        vector& replace_range_at(size_t index, const std::vector<T>& other)
         {
-            return replace_range_at_imp(index, vector.cbegin(), vector.cend());
+            return replace_range_at_imp(index, other.cbegin(), other.cend());
         }
 
         // Replaces the existing contents starting at `index` with the contents of the given vector (mutating)
@@ -1670,9 +1687,9 @@ namespace fcpp {
         //
         // outcome:
         //      replaced_numbers -> fcpp::vector({ 1, 4, 2, 5, 9, -10, 8, 7, 1 })
-        [[nodiscard]] vector replacing_range_at(size_t index, const vector<T>& vector) const
+        FCPP_NODISCARD vector replacing_range_at(size_t index, const vector<T>& other) const
         {
-            return replacing_range_at_imp(index, vector.begin(), vector.end());
+            return replacing_range_at_imp(index, other.begin(), other.end());
         }
 
         // Returns a copy whose elements starting at `index` are replaced with the contents of the given vector (non-mutating)
@@ -1683,9 +1700,9 @@ namespace fcpp {
         //
         // outcome:
         //      replaced_numbers -> fcpp::vector({ 1, 4, 2, 5, 9, -10, 8, 7, 1 })
-        [[nodiscard]] vector replacing_range_at(size_t index, const std::vector<T>& vector) const
+        FCPP_NODISCARD vector replacing_range_at(size_t index, const std::vector<T>& other) const
         {
-            return replacing_range_at_imp(index, vector.cbegin(), vector.cend());
+            return replacing_range_at_imp(index, other.cbegin(), other.cend());
         }
 
         // Returns a copy whose elements starting at `index` are replaced with the contents of the given vector (non-mutating)
@@ -1696,7 +1713,7 @@ namespace fcpp {
         //
         // outcome:
         //      replaced_numbers -> fcpp::vector({ 1, 4, 2, 5, 9, -10, 8, 7, 1 })
-        [[nodiscard]] vector replacing_range_at(size_t index, const std::initializer_list<T>& list) const
+        FCPP_NODISCARD vector replacing_range_at(size_t index, const std::initializer_list<T>& list) const
         {
             return replacing_range_at(index, std::vector<T>(list));
         }
@@ -1718,7 +1735,7 @@ namespace fcpp {
         }
 
         // Returns the size of the vector (how many elements it contains, it may be different from its capacity)
-        [[nodiscard]] size_t size() const
+        FCPP_NODISCARD size_t size() const
         {
             return m_vector.size();
         }
@@ -1731,13 +1748,13 @@ namespace fcpp {
         }
 
         // Returns true if the vector has no elements
-        [[nodiscard]] bool is_empty() const
+        FCPP_NODISCARD bool is_empty() const
         {
             return m_vector.empty();
         }
 
         // Returns the underlying capacity of the vector, which can be larger than its size
-        [[nodiscard]] size_t capacity() const
+        FCPP_NODISCARD size_t capacity() const
         {
             return m_vector.capacity();
         }
@@ -1780,31 +1797,31 @@ namespace fcpp {
 
         // Starts a lazy pipeline. The returned lazy vector defers following map/filter
         // transformations until a terminal operation, such as get() or reduce(), is called.
-        [[nodiscard]] lazy_vector<T> lazy() const
+        FCPP_NODISCARD lazy_vector<T> lazy() const
         {
             return lazy_vector<T>(m_vector);
         }
 
         // Returns the begin iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::vector<T>::iterator begin()
+        FCPP_NODISCARD typename std::vector<T>::iterator begin()
         {
             return m_vector.begin();
         }
 
         // Returns the const begin iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::vector<T>::const_iterator begin() const
+        FCPP_NODISCARD typename std::vector<T>::const_iterator begin() const
         {
             return m_vector.begin();
         }
 
         // Returns the end iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::vector<T>::iterator end()
+        FCPP_NODISCARD typename std::vector<T>::iterator end()
         {
             return m_vector.end();
         }
 
         // Returns the const end iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::vector<T>::const_iterator end() const
+        FCPP_NODISCARD typename std::vector<T>::const_iterator end() const
         {
             return m_vector.end();
         }
@@ -1844,24 +1861,7 @@ namespace fcpp {
         // Returns true if both instances have equal sizes and the corresponding elements (same index) are equal
         bool operator ==(const vector<T>& rhs) const
         {
-#ifdef CPP17_AVAILABLE
-            return std::equal(begin(),
-                              end(),
-                              rhs.begin(),
-                              rhs.end());
-#else
-            if (size() != rhs.size()) {
-                return false;
-            }
-
-            for (auto i = 0; i < size(); ++i) {
-                if (!((*this)[i] == rhs[i])) {
-                    return false;
-                }
-            }
-
-            return true;
-#endif
+            return m_vector == rhs.m_vector;
         }
 
         // Returns false if either the sizes are not equal or at least one corresponding element (same index) is not equal
@@ -1907,7 +1907,7 @@ namespace fcpp {
 #else
         template <typename Iterator>
 #endif
-        [[nodiscard]] vector inserting_back_range_impl(const Iterator& vec_begin, const Iterator& vec_end) const
+        FCPP_NODISCARD vector inserting_back_range_impl(const Iterator& vec_begin, const Iterator& vec_end) const
         {
             auto augmented_vector(m_vector);
             augmented_vector.reserve(augmented_vector.size() + std::distance(vec_begin, vec_end));
@@ -1923,7 +1923,7 @@ namespace fcpp {
 #else
         template <typename Iterator>
 #endif
-        [[nodiscard]] vector inserting_front_range_impl(const Iterator& vec_begin, const Iterator& vec_end) const
+        FCPP_NODISCARD vector inserting_front_range_impl(const Iterator& vec_begin, const Iterator& vec_end) const
         {
             auto augmented_vector(m_vector);
             augmented_vector.reserve(augmented_vector.size() + std::distance(vec_begin, vec_end));
@@ -1935,21 +1935,20 @@ namespace fcpp {
 
 #ifdef CPP17_AVAILABLE
         template <typename Iterator, typename = std::enable_if_t<is_valid_iterator<Iterator>::value>>
-        [[nodiscard]] auto zip_impl(const Iterator& vec_begin, const Iterator& vec_end) const ->
+        FCPP_NODISCARD auto zip_impl(const Iterator& vec_begin, const Iterator& vec_end) const ->
             vector<std::pair<T, deref_type<Iterator>>>
         {
             using U = deref_type<Iterator>;
 #else
         template <typename U>
-        [[nodiscard]] vector<std::pair<T, U>> zip_impl(const typename std::vector<U>::const_iterator& vec_begin,
+        FCPP_NODISCARD vector<std::pair<T, U>> zip_impl(const typename std::vector<U>::const_iterator& vec_begin,
                                                        const typename std::vector<U>::const_iterator& vec_end) const
         {
 #endif
-            const auto vec_size = std::distance(vec_begin, vec_end);
-            FCPP_PRECONDITION(m_vector.size() == static_cast<size_t>(vec_size));
+            FCPP_PRECONDITION(m_vector.size() == static_cast<size_t>(std::distance(vec_begin, vec_end)));
             std::vector<std::pair<T, U>> combined_vector;
-            combined_vector.reserve(vec_size);
-            for (size_t i = 0; i < vec_size; ++i) {
+            combined_vector.reserve(m_vector.size());
+            for (size_t i = 0; i < m_vector.size(); ++i) {
                 combined_vector.push_back({m_vector[i], *(vec_begin + i)});
             }
             return vector<std::pair<T, U>>(std::move(combined_vector));
@@ -1981,7 +1980,7 @@ namespace fcpp {
 #else
         template <typename Iterator>
 #endif
-        [[nodiscard]] vector inserting_at_impl(size_t index,
+        FCPP_NODISCARD vector inserting_at_impl(size_t index,
                                                const Iterator& vec_begin,
                                                const Iterator& vec_end) const
         {
@@ -2021,7 +2020,7 @@ namespace fcpp {
 #else
         template <typename Iterator>
 #endif
-        [[nodiscard]] vector replacing_range_at_imp(size_t index,
+        FCPP_NODISCARD vector replacing_range_at_imp(size_t index,
                                                     const Iterator& vec_begin,
                                                     const Iterator& vec_end) const
         {
@@ -2047,7 +2046,7 @@ namespace fcpp {
     };
 
     template <typename T>
-    [[nodiscard]] vector<T> lazy_vector<T>::get() const
+    FCPP_NODISCARD vector<T> lazy_vector<T>::get() const
     {
         std::vector<T> materialized;
         materialized.reserve(m_capacity_hint);

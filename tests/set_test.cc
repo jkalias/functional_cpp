@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#include <algorithm>
 #include <initializer_list>
 #include <set>
 #include <string>
@@ -46,8 +47,8 @@ struct stateful_descending_int_compare
 {
     stateful_descending_int_compare() = delete;
 
-    explicit stateful_descending_int_compare(bool descending)
-        : descending(descending)
+    explicit stateful_descending_int_compare(bool is_descending)
+        : descending(is_descending)
     {
     }
 
@@ -108,8 +109,11 @@ TEST(SetTest, StdInitializerListConstructor)
 
 TEST(SetTest, Subscripting)
 {
-	const set<int> set_under_test(std::set<int>({1, 5, 3, 3}));
-    test_contents(set_under_test);
+    set<int> set_under_test(std::set<int>({1, 5, 3, 3}));
+    EXPECT_EQ(3, set_under_test.size());
+    EXPECT_EQ(1, set_under_test[0]);
+    EXPECT_EQ(3, set_under_test[1]);
+    EXPECT_EQ(5, set_under_test[2]);
 }
 
 TEST(SetTest, ConstSubscripting)
@@ -117,6 +121,35 @@ TEST(SetTest, ConstSubscripting)
     const set<int> set_under_test(std::set<int>({1, 5, 3, 3}));
     test_contents(set_under_test);
 }
+
+TEST(SetTest, SubscriptingCustomComparator)
+{
+    set<int, stateful_descending_int_compare> mutable_set(make_stateful_descending_set({1, 5, 3, 2}));
+    const set<int, stateful_descending_int_compare>& const_set = mutable_set;
+
+    EXPECT_EQ(5, mutable_set[0]);
+    EXPECT_EQ(3, mutable_set[1]);
+    EXPECT_EQ(2, mutable_set[2]);
+    EXPECT_EQ(1, mutable_set[3]);
+
+    EXPECT_EQ(5, const_set[0]);
+    EXPECT_EQ(3, const_set[1]);
+    EXPECT_EQ(2, const_set[2]);
+    EXPECT_EQ(1, const_set[3]);
+}
+
+#ifndef FCPP_NO_PRECONDITION_CHECKS
+TEST(SetTest, SubscriptingOutOfBoundsDeath)
+{
+    set<int> mutable_set({1, 3, 5});
+    const set<int> const_set({1, 3, 5});
+    const set<int> empty_set;
+
+    EXPECT_DEATH({ static_cast<void>(mutable_set[3]); }, "");
+    EXPECT_DEATH({ static_cast<void>(const_set[3]); }, "");
+    EXPECT_DEATH({ static_cast<void>(empty_set[0]); }, "");
+}
+#endif
 
 TEST(SetTest, Difference)
 {
@@ -280,18 +313,17 @@ TEST(SetTest, Min)
 
 TEST(SetTest, MinCustomType)
 {
-    const set<person, person_comparator> persons({
+    const std::vector<person> input({
         person(15, "Jake"),
         person(18, "Jannet"),
         person(25, "Kate"),
         person(62, "Bob")
     });
+    const set<person, person_comparator> persons(input);
     const auto minimum = persons.min();
-#if defined(__clang__)
-    EXPECT_EQ(person(18, "Jannet"), minimum.value());
-#else
-    EXPECT_EQ(person(62, "Bob"), minimum.value());
-#endif
+    const auto expected = *std::min_element(input.begin(), input.end(), person_comparator());
+    EXPECT_TRUE(minimum.has_value());
+    EXPECT_EQ(expected, minimum.value());
 }
 
 TEST(SetTest, MinEmptySet)
@@ -311,18 +343,17 @@ TEST(SetTest, Max)
 
 TEST(SetTest, MaxCustomType)
 {
-    const set<person, person_comparator> persons({
+    const std::vector<person> input({
         person(15, "Jake"),
         person(18, "Jannet"),
         person(25, "Kate"),
         person(62, "Bob")
     });
+    const set<person, person_comparator> persons(input);
     const auto maximum = persons.max();
-#if __linux__  // NOLINT(clang-diagnostic-undef)
-    EXPECT_EQ(person(18, "Jannet"), maximum.value());
-#else
-    EXPECT_EQ(person(25, "Kate"), maximum.value());
-#endif
+    const auto expected = *std::max_element(input.begin(), input.end(), person_comparator());
+    EXPECT_TRUE(maximum.has_value());
+    EXPECT_EQ(expected, maximum.value());
 }
 
 TEST(SetTest, MaxEmptySet)
@@ -438,12 +469,14 @@ TEST(SetTest, ZipWithFunctionalSet)
     EXPECT_EQ(expected, zipped);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(SetTest, ZipWithFunctionalSetDifferentSizes)
 {
     const set<int> ages({ 25, 45, 30, 63 });
     const set<std::string> persons({ "Jake" });
-    EXPECT_DEATH(ages.zip(persons), "");
+    EXPECT_DEATH({ static_cast<void>(ages.zip(persons)); }, "");
 }
+#endif
 
 TEST(SetTest, ZipWithStdSet)
 {
@@ -459,12 +492,14 @@ TEST(SetTest, ZipWithStdSet)
     EXPECT_EQ(expected, zipped);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(SetTest, ZipWithStdSetDifferentSizes)
 {
     const set<int> ages({ 25, 45, 30, 63 });
     const std::set<std::string> persons({ "Jake" });
-    EXPECT_DEATH(ages.zip(persons), "");
+    EXPECT_DEATH({ static_cast<void>(ages.zip(persons)); }, "");
 }
+#endif
 
 TEST(SetTest, ZipWithFunctionalVector)
 {
@@ -480,12 +515,14 @@ TEST(SetTest, ZipWithFunctionalVector)
     EXPECT_EQ(expected, zipped);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(SetTest, ZipWithFunctionalVectorDifferentSizes)
 {
     const set<int> ages({ 25, 45, 30, 63 });
     const vector<std::string> persons({ "Jake" });
-    EXPECT_DEATH(ages.zip(persons), "");
+    EXPECT_DEATH({ static_cast<void>(ages.zip(persons)); }, "");
 }
+#endif
 
 TEST(SetTest, ZipWithStdVector)
 {
@@ -501,12 +538,14 @@ TEST(SetTest, ZipWithStdVector)
     EXPECT_EQ(expected, zipped);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(SetTest, ZipWithStdVectorDifferentSizes)
 {
     const set<int> ages({ 25, 45, 30, 63 });
     const std::vector<std::string> persons({ "Jake" });
-    EXPECT_DEATH(ages.zip(persons), "");
+    EXPECT_DEATH({ static_cast<void>(ages.zip(persons)); }, "");
 }
+#endif
 
 TEST(SetTest, Keys)
 {
@@ -608,6 +647,22 @@ TEST(SetTest, InequalityOperator)
 {
     const set<int> set1(std::set<int>({1, 2, 3}));
     const set<int> set2(std::set<int>({1, 2, 3, 4}));
+    EXPECT_FALSE(set1 == set2);
+    EXPECT_TRUE(set1 != set2);
+}
+
+TEST(SetTest, EqualityOperatorEmptySets)
+{
+    const set<int> set1;
+    const set<int> set2;
+    EXPECT_TRUE(set1 == set2);
+    EXPECT_FALSE(set1 != set2);
+}
+
+TEST(SetTest, InequalityOperatorSameSizeDifferentElements)
+{
+    const set<int> set1({1, 2, 3});
+    const set<int> set2({1, 2, 4});
     EXPECT_FALSE(set1 == set2);
     EXPECT_TRUE(set1 != set2);
 }
@@ -897,12 +952,13 @@ TEST(SetTest, LazyZipWithLazyVector)
     EXPECT_EQ(4, map_call_count);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(SetTest, LazyZipWithLazyVectorFewerDistinctValuesThrows)
 {
     const set<int> ages({25, 45});
     const vector<std::string> persons({"Jake"});
 
-    EXPECT_DEATH({ const auto zipped = ages.lazy().zip(persons.lazy()).get(); }, "");
+    EXPECT_DEATH({ static_cast<void>(ages.lazy().zip(persons.lazy()).get()); }, "");
 }
 
 TEST(SetTest, LazyZipWithLazyVectorMoreDistinctValuesThrows)
@@ -910,8 +966,9 @@ TEST(SetTest, LazyZipWithLazyVectorMoreDistinctValuesThrows)
     const set<int> ages({25});
     const vector<std::string> persons({"Jake", "Bob"});
 
-    EXPECT_DEATH({ const auto zipped = ages.lazy().zip(persons.lazy()).get(); }, "");
+    EXPECT_DEATH({ static_cast<void>(ages.lazy().zip(persons.lazy()).get()); }, "");
 }
+#endif
 
 TEST(SetTest, LazyZipWithLazySet)
 {
@@ -944,13 +1001,15 @@ TEST(SetTest, LazyZipWithLazySet)
     EXPECT_EQ(4, map_call_count);
 }
 
+#ifndef FCPP_NO_PRECONDITION_CHECKS
 TEST(SetTest, LazyZipWithDifferentSizesThrows)
 {
     const set<int> ages({25, 45});
     const std::set<std::string> persons({"Jake"});
 
-    EXPECT_DEATH({ const auto zipped = ages.lazy().zip(persons).get(); }, "");
+    EXPECT_DEATH({ static_cast<void>(ages.lazy().zip(persons).get()); }, "");
 }
+#endif
 
 TEST(SetTest, LazyDifferenceWithFunctionalSet)
 {

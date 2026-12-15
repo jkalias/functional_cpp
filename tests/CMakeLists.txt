@@ -1,11 +1,7 @@
 set(EXENAME unit_tests)
 
 # Enable test detection
-enable_testing()
 include(GoogleTest)
-
-# Properties->C/C++->General->Additional Include Directories
-include_directories ("${PROJECT_SOURCE_DIR}/include")
 
 # Collect test sources into the variable TEST_SOURCES
 file (GLOB TEST_SOURCES
@@ -16,7 +12,7 @@ file (GLOB TEST_SOURCES
 add_executable (${EXENAME} ${TEST_SOURCES})
 
 # Properties->Linker->Input->Additional Dependencies
-target_link_libraries(${EXENAME} PUBLIC fcpp gtest_main)
+target_link_libraries(${EXENAME} PRIVATE fcpp gtest_main)
 
 # Creates a folder "executables" and adds target project under it
 set_property(TARGET ${EXENAME} PROPERTY FOLDER "executables")
@@ -25,7 +21,3 @@ set_property(TARGET ${EXENAME} PROPERTY FOLDER "executables")
 # command, but this does not work for Xcode on macOS, therefore we chose
 # the legacy gtest_add_tests command
 gtest_add_tests(TARGET ${EXENAME} TEST_PREFIX fp:)
-
-# Adds logic to copy executable to destination directory
-install (TARGETS ${EXENAME}
-		 RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin)

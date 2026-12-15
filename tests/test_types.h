@@ -33,8 +33,8 @@ struct child
     {
     }
     
-    child(int age)
-    : age(age)
+    child(int initial_age)
+    : age(initial_age)
     {
     }
     
@@ -52,8 +52,8 @@ struct person
     {
     }
     
-    person(int age, std::string name)
-    : age(age), name(std::move(name))
+    person(int initial_age, std::string initial_name)
+    : age(initial_age), name(std::move(initial_name))
     {
     }
     
@@ -92,7 +92,7 @@ struct counted
     static void reset() { copy_count() = 0; move_count() = 0; }
 
     counted() : value(0) {}
-    counted(int value) : value(value) {}
+    counted(int initial_value) : value(initial_value) {}
 
     counted(const counted& other) : value(other.value) { ++copy_count(); }
     counted(counted&& other) noexcept : value(other.value) { ++move_count(); }

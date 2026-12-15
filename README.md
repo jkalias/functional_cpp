@@ -13,7 +13,9 @@ The primary focus of this library is
 ## Contents
 * [Compilation (Cmake)](#compilation-cmake)
   * [Dependencies](#dependencies)
+  * [CMake options](#cmake-options)
   * [Minimum C++ version](#minimum-c-version)
+  * [TBB policy](#tbb-policy)
   * [macOS (Xcode)](#macos-xcode)
   * [macOS (Makefiles/clang)](#macos-makefilesclang)
   * [macOS (Makefiles/g++)](#macos-makefilesg)
@@ -44,11 +46,28 @@ The primary focus of this library is
 ## Compilation (Cmake)
 ### Dependencies
 * CMake >= 3.14
+* Intel TBB (`libtbb-dev` on Ubuntu/Debian) — **optional** on Linux / non-Apple Unix for parallel algorithms under C++17 or newer (see [TBB policy](#tbb-policy) below).
+* GoogleTest (v1.12.1) is fetched automatically via CMake `FetchContent` when `FCPP_BUILD_TESTS` is `ON`.
+
+### CMake options
+* `FCPP_BUILD_TESTS` (default: `ON` when `functional_cpp` is the top-level project, `OFF` when consumed via `add_subdirectory` / `FetchContent`): fetches GoogleTest and builds `unit_tests`. Pass `-DFCPP_BUILD_TESTS=OFF` to build only the `fcpp` library.
+* `FCPP_WARNINGS_AS_ERRORS` (default: `ON` when top-level, `OFF` when consumed as a subproject): enables `-Werror` (GCC/Clang) or `/WX` (MSVC) on project targets so vendored builds are not broken by newer consumer compilers.
+* `FCPP_ENABLE_PARALLEL_ALGORITHMS` (default: `ON`): enables C++17 parallel algorithms where supported. Setting `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` defines `FCPP_NO_PARALLEL_ALGORITHMS` publicly on `fcpp`, preventing `PARALLEL_ALGORITHM_AVAILABLE` from being defined and `<execution>` from being included.
 
 ### Minimum C++ version
-* C++11
+* C++11 on GCC and Clang (`CMAKE_CXX_STANDARD_REQUIRED=ON`, `CMAKE_CXX_EXTENSIONS=OFF`)
+* C++14 (`/std:c++14`) is MSVC's oldest supported language mode; MSVC builds run in C++14, C++17, or C++20.
 
-An out-of-source build strategy is used. All following examples assume an output build folder named ```build```. If no additional argument is passed to CMake, C++11 is used. Otherwise, you can pass ```-DCMAKE_CXX_STANDARD=17``` and it will use C++17 for example.
+An out-of-source build strategy is used. All following examples assume an output build folder named ```build```. If no additional argument is passed to CMake, C++11 is used. You can select a newer standard with ```-DCMAKE_CXX_STANDARD=17``` or ```-DCMAKE_CXX_STANDARD=20```, choose a configuration with ```-DCMAKE_BUILD_TYPE=Release``` (or ```--config Release``` for multi-config generators), or skip tests with ```-DFCPP_BUILD_TESTS=OFF```.
+
+When consuming `fcpp` via `add_subdirectory` or `FetchContent`, set your C++ standard through CMake (`CMAKE_CXX_STANDARD`, target `CXX_STANDARD`, or `target_compile_features`) rather than raw `-std=` compiler flags; otherwise CMake cannot detect C++17+ and parallel algorithms are disabled for that target (the target still compiles and links cleanly).
+
+### TBB policy
+When `FCPP_ENABLE_PARALLEL_ALGORITHMS=ON` on Linux / non-Apple Unix, CMake searches for TBB via `find_package(TBB QUIET)`:
+* **TBB CMake package found (`TBB::tbb`):** `TBB::tbb` is linked only for consumers built as C++17 or newer. C++11/C++14 consumers do not link TBB and receive `-DFCPP_NO_PARALLEL_ALGORITHMS`.
+* **Not found, and `<tbb/tbb.h>` is not visible:** Nothing is linked; modern `libstdc++` (GCC 10+) falls back to its serial execution backend.
+* **Not found, but `<tbb/tbb.h>` is visible:** Configuration fails with a fatal `CMake` error because `libstdc++` selects its TBB parallel backend whenever `<tbb/tbb.h>` is present, yet no `TBB::tbb` CMake target is available to link. Install TBB's CMake package (for example, `libtbb-dev`) or configure with `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF`.
+
 ### macOS (Xcode)
 ```console
 cd functional_cpp
@@ -84,13 +103,15 @@ cmake -S . -B build
 cmake --build build
 build/tests/unit_tests
 ```
+To run C++17+ parallel algorithms with the TBB backend on Linux with GCC, install `libtbb-dev` and configure with `-DCMAKE_CXX_STANDARD=17` (or `20`). C++11 builds, Clang builds, and C++17+ builds without `libtbb-dev` (using `libstdc++`'s serial fallback on GCC 10+) do not require TBB.
 
 ### Windows (Visual Studio)
 ```console
 cd functional_cpp
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_CXX_STANDARD=14
+cmake --build build --config Release
 ```
-Then open the generated ```functional_cpp.sln``` in the ```build``` folder.
+MSVC supports `/std:c++14` (minimum), `/std:c++17`, and `/std:c++20`. Then open the generated ```functional_cpp.sln``` in the ```build``` folder, or run `build\bin\Release\unit_tests.exe`.
 
 ## Error handling
 Operations with a precondition (for example subscripting with ```operator[]```, ```replace_range_at```, or ```zip``` on containers of unequal size) validate that precondition at runtime. If it is violated, the program is terminated immediately via ```std::abort()```.
@@ -177,6 +198,8 @@ const auto total_age = employees_below_40.reduce(0, [](const int& partial_sum, c
     return partial_sum + p.age;
 });
 ```
+
+> **Note on `filter` predicates:** `fcpp::vector::filter` captures and invokes its predicate in place by reference. `mutable` lambdas and stateful lvalue functors are supported, and any state changes to an lvalue predicate remain visible to the caller afterwards.
 
 ### lazy operations
 Lazy vectors are useful when chaining multiple operations over a large vector. A regular `map().filter().reduce()` style chain creates intermediate vectors and iterates once per algorithm. Calling `.lazy()` stores the following operations and executes them only when a terminal operation is called, such as `get()` or `reduce()`. This can avoid unnecessary intermediate allocations and lets map/filter/reduce-style pipelines process elements in one pass. Sorting is an important exception: it cannot be streamed element by element, so lazy `sort`, `sort_ascending`, and `sort_descending` first collect the current lazy pipeline's values, sort that collected vector, and then continue feeding the rest of the lazy chain.
@@ -391,7 +414,7 @@ numbers.none_of([](const int& number) {
 ### Parallel algorithms
 Since C++17 several STL algorithms can be executed in parallel.
 
-clang on macOS does not yet fully support the parallel execution model, however on Windows and Linux, an `fcpp::vector` supports the following parallel algorithms
+fcpp disables its parallel algorithms when compiled with Clang (on any platform, regardless of the standard library). When `FCPP_ENABLE_PARALLEL_ALGORITHMS` is `ON` (default) on Windows (MSVC) and Linux (GCC), an `fcpp::vector` supports the following parallel algorithms (on Linux, CMake uses TBB via `find_package(TBB QUIET)` if installed, or `libstdc++`'s serial fallback on GCC 10+ when TBB is absent; see [TBB policy](#tbb-policy) and pass `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to disable `<execution>`):
 ```c++
 for_each_parallel
 map_parallel
@@ -403,6 +426,8 @@ all_of_parallel
 any_of_parallel
 none_of_parallel
 ```
+
+Unlike sequential `filter`, `filter_parallel` copies (or moves) its predicate and always invokes it as `const`, so a predicate without a `const` call operator (e.g. a `mutable` lambda) does not compile. A `const` predicate can still mutate shared state, for example through a reference capture; under `std::execution::par` that is a data race, and nothing in fcpp prevents it. Making the predicate thread-safe is the caller's responsibility.
 
 ## Functional set usage (fcpp::set)
 ### difference, union, intersection (works with fcpp::set and std::set)
