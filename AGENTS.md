@@ -54,6 +54,7 @@ Verify both Debug and Release builds (and `-DFCPP_NO_PRECONDITION_CHECKS` when t
 
 3. **Monitor CI & Auto-Fix Failures:**
    - Wait for all CI checks on the PR to finish.
+   - Only the latest workflow run on the PR counts; a previous run cancelled automatically by a newer push is expected and is not a failure to fix.
    - If any CI check fails, inspect the failure logs, fix the root cause, push the fix to the PR branch, and wait for CI to finish again. Repeat until all CI checks pass.
 
 4. **Address PR Review Comments Automatically:**
