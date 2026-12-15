@@ -1,13 +1,15 @@
 # Heavily inspired (i.e. copy/paste) from https://gist.github.com/NickNaso/0d478f1481686d5bcc868cac06620a60
 name: CMake Build Matrix
 
-# Controls when the action will run. Triggers the workflow on push
-on: 
+# Controls when the action will run
+on:
   push:
+    branches: [main]
   pull_request:
-  release:
-    # tags:
-    # - 'v*' # Push events to matching v*, i.e. v1.0, v20.15.10
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
