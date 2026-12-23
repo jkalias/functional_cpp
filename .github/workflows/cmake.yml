@@ -122,6 +122,18 @@ jobs:
             cxx_flags: ""
           }
         - {
+            name: "Ubuntu Latest GCC (C++17, CMake 3.14)",
+            os: ubuntu-latest,
+            build_type: "Debug",
+            cxx_standard: "17",
+            cc: "gcc",
+            cxx: "g++",
+            generators: "Ninja",
+            needs_tbb: true,
+            cmake_version: "3.14.4",
+            cxx_flags: ""
+          }
+        - {
             name: "Ubuntu Latest GCC (C++20)",
             os: ubuntu-latest,
             build_type: "Debug",
@@ -252,6 +264,15 @@ jobs:
           ninja --version
           cmake --version
           ${{ matrix.config.cxx }} --version
+
+      # The oldest CMake allowed by cmake_minimum_required
+      - name: Install minimum CMake version
+        if: matrix.config.cmake_version
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cmake"
+          "$RUNNER_TEMP/cmake/bin/pip" install "cmake==${{ matrix.config.cmake_version }}"
+          "$RUNNER_TEMP/cmake/bin/cmake" --version
+          echo "$RUNNER_TEMP/cmake/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies on macos
         if: startsWith(matrix.config.os, 'macos')

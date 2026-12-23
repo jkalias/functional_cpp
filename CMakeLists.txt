@@ -42,6 +42,11 @@ if(FCPP_BUILD_TESTS)
         set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     endif()
 
+    # Keep `cmake --install` from installing GoogleTest alongside fcpp
+    if(_fcpp_is_top_level)
+        set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+    endif()
+
     # Caching googletest source and libs
     include(FetchContent)
     FetchContent_Declare(

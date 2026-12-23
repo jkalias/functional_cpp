@@ -20,7 +20,10 @@ target_include_directories(${LIBNAME} PUBLIC "${PROJECT_SOURCE_DIR}/include")
 
 if(NOT FCPP_ENABLE_PARALLEL_ALGORITHMS)
     target_compile_definitions(${LIBNAME} PUBLIC FCPP_NO_PARALLEL_ALGORITHMS)
-elseif(UNIX AND NOT APPLE)
+elseif(NOT MSVC AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    # The need for TBB comes from libstdc++ once fcpp includes <execution>, on any
+    # platform (Linux, Homebrew GCC on macOS, MinGW). fcpp never includes it under
+    # Clang (see compatibility.h), and MSVC's STL does not use TBB.
     find_package(TBB QUIET)
     if(TBB_FOUND AND TARGET TBB::tbb)
         # Link TBB only for consumers built as C++17+ (via CMake target standard or
@@ -67,6 +70,9 @@ set_target_properties(${LIBNAME} PROPERTIES
 	OUTPUT_NAME ${LIBNAME}
 	FOLDER "lib")
 
-# Adds logic to install the library to the destination directory
+# Adds logic to install the library, relative to CMAKE_INSTALL_PREFIX
+include(GNUInstallDirs)
 install (TARGETS ${LIBNAME}
-		 RUNTIME DESTINATION ${PROJECT_BINARY_DIR}/bin)
+		 RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+		 LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+		 ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})

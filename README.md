@@ -46,7 +46,7 @@ The primary focus of this library is
 ## Compilation (Cmake)
 ### Dependencies
 * CMake >= 3.14
-* Intel TBB (`libtbb-dev` on Ubuntu/Debian) — **optional** on Linux / non-Apple Unix for parallel algorithms under C++17 or newer (see [TBB policy](#tbb-policy) below).
+* Intel TBB (`libtbb-dev` on Ubuntu/Debian) — **optional**, used by GCC (`libstdc++`) for parallel algorithms under C++17 or newer (see [TBB policy](#tbb-policy) below).
 * GoogleTest (v1.12.1) is fetched automatically via CMake `FetchContent` when `FCPP_BUILD_TESTS` is `ON`.
 
 ### CMake options
@@ -62,8 +62,10 @@ An out-of-source build strategy is used. All following examples assume an output
 
 When consuming `fcpp` via `add_subdirectory` or `FetchContent`, set your C++ standard through CMake (`CMAKE_CXX_STANDARD`, target `CXX_STANDARD`, or `target_compile_features`) rather than raw `-std=` compiler flags; otherwise CMake cannot detect C++17+ and parallel algorithms are disabled for that target (the target still compiles and links cleanly).
 
+With GCC and a TBB CMake package, the same applies to a target whose `CXX_STANDARD` is 11 or 14 (also when it comes from `CMAKE_CXX_STANDARD`) but which is raised to C++17 only by another dependency's compile features: newer CMake versions (observed with 3.28, not with 3.14) compile it as C++17 without updating `CXX_STANDARD`, so parallel algorithms are disabled. Set the target's `CXX_STANDARD` to 17 or newer to enable them.
+
 ### TBB policy
-When `FCPP_ENABLE_PARALLEL_ALGORITHMS=ON` on Linux / non-Apple Unix, CMake searches for TBB via `find_package(TBB QUIET)`:
+When `FCPP_ENABLE_PARALLEL_ALGORITHMS=ON` and the compiler is neither MSVC nor Clang (GCC on Linux, Homebrew GCC on macOS, MinGW), CMake searches for TBB via `find_package(TBB QUIET)`:
 * **TBB CMake package found (`TBB::tbb`):** `TBB::tbb` is linked only for consumers built as C++17 or newer. C++11/C++14 consumers do not link TBB and receive `-DFCPP_NO_PARALLEL_ALGORITHMS`.
 * **Not found, and `<tbb/tbb.h>` is not visible:** Nothing is linked; modern `libstdc++` (GCC 10+) falls back to its serial execution backend.
 * **Not found, but `<tbb/tbb.h>` is visible:** Configuration fails with a fatal `CMake` error because `libstdc++` selects its TBB parallel backend whenever `<tbb/tbb.h>` is present, yet no `TBB::tbb` CMake target is available to link. This check runs at configure time regardless of `fcpp`'s own `CMAKE_CXX_STANDARD` (including C++11-only builds) because downstream consumer target standards are not yet known when `fcpp` configures; failing fast avoids silently disabling parallelism for C++17+ consumers with only a warning. Install TBB's CMake package (for example, `libtbb-dev`) or configure with `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to opt out (e.g., for C++11-only or serial builds).
@@ -414,7 +416,7 @@ numbers.none_of([](const int& number) {
 ### Parallel algorithms
 Since C++17 several STL algorithms can be executed in parallel.
 
-fcpp disables its parallel algorithms when compiled with Clang (on any platform, regardless of the standard library). When `FCPP_ENABLE_PARALLEL_ALGORITHMS` is `ON` (default) on Windows (MSVC) and Linux (GCC), an `fcpp::vector` supports the following parallel algorithms (on Linux, CMake uses TBB via `find_package(TBB QUIET)` if installed, or `libstdc++`'s serial fallback on GCC 10+ when TBB is absent; see [TBB policy](#tbb-policy) and pass `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to disable `<execution>`):
+fcpp disables its parallel algorithms when compiled with Clang (on any platform, regardless of the standard library). When `FCPP_ENABLE_PARALLEL_ALGORITHMS` is `ON` (default) with MSVC or GCC, an `fcpp::vector` supports the following parallel algorithms (with GCC, CMake uses TBB via `find_package(TBB QUIET)` if installed, or `libstdc++`'s serial fallback on GCC 10+ when TBB is absent; see [TBB policy](#tbb-policy) and pass `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to disable `<execution>`):
 ```c++
 for_each_parallel
 map_parallel
