@@ -66,7 +66,7 @@ When consuming `fcpp` via `add_subdirectory` or `FetchContent`, set your C++ sta
 When `FCPP_ENABLE_PARALLEL_ALGORITHMS=ON` on Linux / non-Apple Unix, CMake searches for TBB via `find_package(TBB QUIET)`:
 * **TBB CMake package found (`TBB::tbb`):** `TBB::tbb` is linked only for consumers built as C++17 or newer. C++11/C++14 consumers do not link TBB and receive `-DFCPP_NO_PARALLEL_ALGORITHMS`.
 * **Not found, and `<tbb/tbb.h>` is not visible:** Nothing is linked; modern `libstdc++` (GCC 10+) falls back to its serial execution backend.
-* **Not found, but `<tbb/tbb.h>` is visible:** Configuration fails with a fatal `CMake` error because `libstdc++` selects its TBB parallel backend whenever `<tbb/tbb.h>` is present, yet no `TBB::tbb` CMake target is available to link. Install TBB's CMake package (for example, `libtbb-dev`) or configure with `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF`.
+* **Not found, but `<tbb/tbb.h>` is visible:** Configuration fails with a fatal `CMake` error because `libstdc++` selects its TBB parallel backend whenever `<tbb/tbb.h>` is present, yet no `TBB::tbb` CMake target is available to link. This check runs at configure time regardless of `fcpp`'s own `CMAKE_CXX_STANDARD` (including C++11-only builds) because downstream consumer target standards are not yet known when `fcpp` configures; failing fast avoids silently disabling parallelism for C++17+ consumers with only a warning. Install TBB's CMake package (for example, `libtbb-dev`) or configure with `-DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF` to opt out (e.g., for C++11-only or serial builds).
 
 ### macOS (Xcode)
 ```console

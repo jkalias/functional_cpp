@@ -48,6 +48,9 @@ elseif(UNIX AND NOT APPLE)
         else()
             unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
         endif()
+        # Fail fast rather than silently disabling parallelism with a warning: downstream
+        # consumer standards are not yet known at configure time, and C++11-only builds
+        # can opt out explicitly via -DFCPP_ENABLE_PARALLEL_ALGORITHMS=OFF.
         if(_fcpp_has_tbb_header)
             message(FATAL_ERROR
                 "Found <tbb/tbb.h>, so libstdc++ will select the TBB parallel backend, "
