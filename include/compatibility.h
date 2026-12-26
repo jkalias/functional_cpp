@@ -28,8 +28,14 @@
 #define CPP17_AVAILABLE
 #endif
 
-#if defined(CPP17_AVAILABLE) && !defined(__clang__)
+#if defined(CPP17_AVAILABLE) && !defined(__clang__) && !defined(FCPP_NO_PARALLEL_ALGORITHMS)
 #define PARALLEL_ALGORITHM_AVAILABLE
+#endif
+
+#ifdef CPP17_AVAILABLE
+#define FCPP_NODISCARD [[nodiscard]]
+#else
+#define FCPP_NODISCARD
 #endif
 
 // Runtime precondition check that behaves identically in debug and release builds.
@@ -40,7 +46,7 @@
 // Define FCPP_NO_PRECONDITION_CHECKS to compile the checks out (e.g. for hot paths
 // whose inputs have already been validated).
 #ifdef FCPP_NO_PRECONDITION_CHECKS
-#define FCPP_PRECONDITION(condition) ((void)0)
+#define FCPP_PRECONDITION(condition) static_cast<void>(false && (condition))
 #else
 #define FCPP_PRECONDITION(condition) \
     do {                             \

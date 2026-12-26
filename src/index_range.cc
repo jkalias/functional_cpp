@@ -24,13 +24,13 @@
 
 const index_range index_range::invalid = index_range::start_count(-1, -1);
 
-index_range::index_range(int start, int count)
+index_range::index_range(int initial_start, int initial_count)
 : start(-1), end(-1), count(-1)
 {
-    is_valid = start >= 0 && count > 0;
+    is_valid = initial_start >= 0 && initial_count > 0;
     if (is_valid) {
-        this->start = start;
-        this->count = count;
+        start = initial_start;
+        count = initial_count;
         end = start + count - 1;
     }
 }

@@ -120,7 +120,7 @@ namespace fcpp {
 #else
         template <typename UKey, class UCompare = std::less<UKey>, typename Transform>
 #endif
-        [[nodiscard]] lazy_set<UKey, UCompare> map(Transform&& transform) const
+        FCPP_NODISCARD lazy_set<UKey, UCompare> map(Transform&& transform) const
         {
             const auto previous = m_operation;
             typename std::decay<Transform>::type transform_copy(std::forward<Transform>(transform));
@@ -152,7 +152,7 @@ namespace fcpp {
 #else
         template <typename Filter>
 #endif
-        [[nodiscard]] lazy_set filter(Filter&& predicate_to_keep) const
+        FCPP_NODISCARD lazy_set filter(Filter&& predicate_to_keep) const
         {
             const auto previous = m_operation;
             typename std::decay<Filter>::type predicate_copy(std::forward<Filter>(predicate_to_keep));
@@ -174,7 +174,7 @@ namespace fcpp {
 #else
         template <typename Filter>
 #endif
-        [[nodiscard]] lazy_set filtered(Filter&& predicate_to_keep) const
+        FCPP_NODISCARD lazy_set filtered(Filter&& predicate_to_keep) const
         {
             return filter(std::forward<Filter>(predicate_to_keep));
         }
@@ -192,7 +192,7 @@ namespace fcpp {
         //
         // outcome:
         //      diff -> fcpp::set<int>({1, 3, 8})
-        [[nodiscard]] lazy_set difference_with(const set<TKey, TCompare>& other) const
+        FCPP_NODISCARD lazy_set difference_with(const set<TKey, TCompare>& other) const
         {
             return difference_with(lazy_set(std::set<TKey, TCompare>(other.begin(),
                                                                      other.end(),
@@ -201,14 +201,14 @@ namespace fcpp {
 
         // Returns the lazy set of elements which belong to this lazy set but not in the std::set.
         // The operation is deferred until a terminal operation is called.
-        [[nodiscard]] lazy_set difference_with(const std::set<TKey, TCompare>& other) const
+        FCPP_NODISCARD lazy_set difference_with(const std::set<TKey, TCompare>& other) const
         {
             return difference_with(lazy_set(other));
         }
 
         // Returns the lazy set of elements which belong to this lazy set but not in the other lazy set.
         // Both lazy sets are materialized internally when a terminal operation is called.
-        [[nodiscard]] lazy_set difference_with(const lazy_set& other) const
+        FCPP_NODISCARD lazy_set difference_with(const lazy_set& other) const
         {
             const auto previous = m_operation;
             const auto compare = m_compare;
@@ -245,7 +245,7 @@ namespace fcpp {
         //
         // outcome:
         //      combined -> fcpp::set<int>({1, 2, 3, 5, 7, 8, 10, 15, 17})
-        [[nodiscard]] lazy_set union_with(const set<TKey, TCompare>& other) const
+        FCPP_NODISCARD lazy_set union_with(const set<TKey, TCompare>& other) const
         {
             return union_with(lazy_set(std::set<TKey, TCompare>(other.begin(),
                                                                 other.end(),
@@ -254,14 +254,14 @@ namespace fcpp {
 
         // Returns the lazy set of elements which belong either to this lazy set or the std::set.
         // The operation is deferred until a terminal operation is called.
-        [[nodiscard]] lazy_set union_with(const std::set<TKey, TCompare>& other) const
+        FCPP_NODISCARD lazy_set union_with(const std::set<TKey, TCompare>& other) const
         {
             return union_with(lazy_set(other));
         }
 
         // Returns the lazy set of elements which belong either to this lazy set or the other lazy set.
         // Both lazy sets are materialized internally when a terminal operation is called.
-        [[nodiscard]] lazy_set union_with(const lazy_set& other) const
+        FCPP_NODISCARD lazy_set union_with(const lazy_set& other) const
         {
             const auto previous = m_operation;
             const auto compare = m_compare;
@@ -298,7 +298,7 @@ namespace fcpp {
         //
         // outcome:
         //      combined -> fcpp::set<int>({2, 5, 7, 10})
-        [[nodiscard]] lazy_set intersect_with(const set<TKey, TCompare>& other) const
+        FCPP_NODISCARD lazy_set intersect_with(const set<TKey, TCompare>& other) const
         {
             return intersect_with(lazy_set(std::set<TKey, TCompare>(other.begin(),
                                                                     other.end(),
@@ -307,14 +307,14 @@ namespace fcpp {
 
         // Returns the lazy set of elements which belong to both this lazy set and the std::set.
         // The operation is deferred until a terminal operation is called.
-        [[nodiscard]] lazy_set intersect_with(const std::set<TKey, TCompare>& other) const
+        FCPP_NODISCARD lazy_set intersect_with(const std::set<TKey, TCompare>& other) const
         {
             return intersect_with(lazy_set(other));
         }
 
         // Returns the lazy set of elements which belong to both this lazy set and the other lazy set.
         // Both lazy sets are materialized internally when a terminal operation is called.
-        [[nodiscard]] lazy_set intersect_with(const lazy_set& other) const
+        FCPP_NODISCARD lazy_set intersect_with(const lazy_set& other) const
         {
             const auto previous = m_operation;
             const auto compare = m_compare;
@@ -342,7 +342,7 @@ namespace fcpp {
         // lazy set is a tuple of this instance's key (first) and the second set's key (second).
         // The sizes of the two sets must be equal.
         template <typename UKey, typename UCompare>
-        [[nodiscard]] lazy_set<std::pair<TKey, UKey>> zip(const set<UKey, UCompare>& set) const
+        FCPP_NODISCARD lazy_set<std::pair<TKey, UKey>> zip(const set<UKey, UCompare>& set) const
         {
             return zip(lazy_set<UKey, UCompare>(std::set<UKey, UCompare>(set.begin(),
                                                                          set.end(),
@@ -352,7 +352,7 @@ namespace fcpp {
         // Performs the functional `zip` algorithm lazily.
         // The sizes of the two sets must be equal.
         template <typename UKey, typename UCompare>
-        [[nodiscard]] lazy_set<std::pair<TKey, UKey>> zip(const std::set<UKey, UCompare>& set) const
+        FCPP_NODISCARD lazy_set<std::pair<TKey, UKey>> zip(const std::set<UKey, UCompare>& set) const
         {
             return zip(lazy_set<UKey, UCompare>(set));
         }
@@ -360,7 +360,7 @@ namespace fcpp {
         // Performs the functional `zip` algorithm lazily where duplicates are removed before zipping.
         // The input vector must contain the same number of distinct values as the set size.
         template <typename UKey>
-        [[nodiscard]] lazy_set<std::pair<TKey, UKey>> zip(const vector<UKey>& vector) const
+        FCPP_NODISCARD lazy_set<std::pair<TKey, UKey>> zip(const vector<UKey>& vector) const
         {
             std::set<UKey> distinct_values(vector.begin(), vector.end());
             return zip(lazy_set<UKey>(std::move(distinct_values)));
@@ -369,7 +369,7 @@ namespace fcpp {
         // Performs the functional `zip` algorithm lazily where duplicates are removed before zipping.
         // The input vector must contain the same number of distinct values as the set size.
         template <typename UKey>
-        [[nodiscard]] lazy_set<std::pair<TKey, UKey>> zip(const std::vector<UKey>& vector) const
+        FCPP_NODISCARD lazy_set<std::pair<TKey, UKey>> zip(const std::vector<UKey>& vector) const
         {
             std::set<UKey> distinct_values(vector.begin(), vector.end());
             return zip(lazy_set<UKey>(std::move(distinct_values)));
@@ -379,7 +379,7 @@ namespace fcpp {
         // and duplicates are removed when a terminal operation is called. The lazy vector must
         // contain the same number of distinct values as the set size.
         template <typename UKey>
-        [[nodiscard]] lazy_set<std::pair<TKey, UKey>> zip(const lazy_vector<UKey>& vector) const
+        FCPP_NODISCARD lazy_set<std::pair<TKey, UKey>> zip(const lazy_vector<UKey>& vector) const
         {
             const auto previous = m_operation;
             return lazy_set<std::pair<TKey, UKey>>(
@@ -401,7 +401,7 @@ namespace fcpp {
         // The sizes of the two lazy sets must be equal.
         // The right-hand lazy set is materialized internally when a terminal operation is called.
         template <typename UKey, typename UCompare>
-        [[nodiscard]] lazy_set<std::pair<TKey, UKey>> zip(const lazy_set<UKey, UCompare>& set) const
+        FCPP_NODISCARD lazy_set<std::pair<TKey, UKey>> zip(const lazy_set<UKey, UCompare>& set) const
         {
             const auto previous = m_operation;
             return lazy_set<std::pair<TKey, UKey>>(
@@ -448,10 +448,10 @@ namespace fcpp {
         }
 
         // Materializes this lazy set to a functional set, executing all stored operations.
-        [[nodiscard]] set<TKey, TCompare> get() const;
+        FCPP_NODISCARD set<TKey, TCompare> get() const;
 
     private:
-        [[nodiscard]] static std::set<TKey, TCompare> materialize_with_compare(const lazy_set& other,
+        FCPP_NODISCARD static std::set<TKey, TCompare> materialize_with_compare(const lazy_set& other,
                                                                                const TCompare& compare)
         {
             const auto materialized_other = other.get();
@@ -479,8 +479,8 @@ namespace fcpp {
         {
         }
 
-        explicit set(std::set<TKey, TCompare> set)
-            : m_set(std::move(set))
+        explicit set(std::set<TKey, TCompare> other)
+            : m_set(std::move(other))
         {
         }
 
@@ -510,7 +510,7 @@ namespace fcpp {
         //
         // outcome:
         //      diff -> fcpp::set<int>({1, 3, 8})
-        [[nodiscard]] set difference_with(const set<TKey, TCompare>& other) const
+        FCPP_NODISCARD set difference_with(const set<TKey, TCompare>& other) const
         {
             std::set<TKey, TCompare> diff;
             std::set_difference(begin(),
@@ -521,7 +521,7 @@ namespace fcpp {
             return set(std::move(diff));
         }
 
-        [[nodiscard]] set difference_with(const std::set<TKey, TCompare>& other) const
+        FCPP_NODISCARD set difference_with(const std::set<TKey, TCompare>& other) const
         {
             return difference_with(set(other));
         }
@@ -537,7 +537,7 @@ namespace fcpp {
         //
         // outcome:
         //      combined -> fcpp::set<int>({1, 2, 3, 5, 7, 8, 10, 15, 17})
-        [[nodiscard]] set union_with(const set<TKey, TCompare>& other) const
+        FCPP_NODISCARD set union_with(const set<TKey, TCompare>& other) const
         {
             std::set<TKey, TCompare> combined;
             std::set_union(begin(),
@@ -548,7 +548,7 @@ namespace fcpp {
             return set(std::move(combined));
         }
 
-        [[nodiscard]] set union_with(const std::set<TKey, TCompare>& other) const
+        FCPP_NODISCARD set union_with(const std::set<TKey, TCompare>& other) const
         {
             return union_with(set(other));
         }
@@ -564,7 +564,7 @@ namespace fcpp {
         //
         // outcome:
         //      combined -> fcpp::set<int>({2, 5, 7, 10})
-        [[nodiscard]] set intersect_with(const set<TKey, TCompare>& other) const
+        FCPP_NODISCARD set intersect_with(const set<TKey, TCompare>& other) const
         {
             std::set<TKey, TCompare> intersection;
             std::set_intersection(begin(),
@@ -575,7 +575,7 @@ namespace fcpp {
             return set(std::move(intersection));
         }
 
-        [[nodiscard]] set intersect_with(const std::set<TKey, TCompare>& other) const
+        FCPP_NODISCARD set intersect_with(const std::set<TKey, TCompare>& other) const
         {
             return intersect_with(set(other));
         }
@@ -592,7 +592,7 @@ namespace fcpp {
         // outcome:
         //      minimum.has_value() -> true
         //      minimum.value() -> 1
-        [[nodiscard]] fcpp::optional_t<TKey> min() const
+        FCPP_NODISCARD fcpp::optional_t<TKey> min() const
         {
             if (m_set.empty()) {
                 return fcpp::optional_t<TKey>();
@@ -615,7 +615,7 @@ namespace fcpp {
         // outcome:
         //      maximum.has_value() -> true
         //      maximum.value() -> 8
-        [[nodiscard]] fcpp::optional_t<TKey> max() const
+        FCPP_NODISCARD fcpp::optional_t<TKey> max() const
         {
             if (m_set.empty()) {
                 return fcpp::optional_t<TKey>();
@@ -861,12 +861,12 @@ namespace fcpp {
         //                          std::pair<int, std::string>(63, "Philipp"),
         //                       })
         template <typename UKey>
-        [[nodiscard]] set<std::pair<TKey, UKey>> zip(const set<UKey>& set) const
+        FCPP_NODISCARD set<std::pair<TKey, UKey>> zip(const set<UKey>& other) const
         {
 #ifdef CPP17_AVAILABLE
-            return zip_impl(set.begin(), set.end());
+            return zip_impl(other.begin(), other.end());
 #else
-            return zip_impl<UKey>(set.begin(), set.end());
+            return zip_impl<UKey>(other.begin(), other.end());
 #endif
         }
 
@@ -874,16 +874,16 @@ namespace fcpp {
         // The number of keys must match the set's size.
         // For more details, see the zip function which accepts a fcpp::set as input.
         template <typename UKey>
-        [[nodiscard]] set<std::pair<TKey, UKey>> zip(const std::set<UKey>& set) const
+        FCPP_NODISCARD set<std::pair<TKey, UKey>> zip(const std::set<UKey>& other) const
         {
-            return zip(fcpp::set<UKey>(set));
+            return zip(fcpp::set<UKey>(other));
         }
 
         // Performs the functional `zip` algorithm where duplicates are removed before zipping.
         // The input vector must contain the same number of distinct values as the set size.
         // For more details, see the zip function which accepts a fcpp::set as input.
         template <typename UKey>
-        [[nodiscard]] set<std::pair<TKey, UKey>> zip(const vector<UKey>& vector) const
+        FCPP_NODISCARD set<std::pair<TKey, UKey>> zip(const vector<UKey>& vector) const
         {
             const auto distinct_values = vector.distinct();
             return zip(distinct_values);
@@ -893,7 +893,7 @@ namespace fcpp {
         // The input vector must contain the same number of distinct values as the set size.
         // For more details, see the zip function which accepts a fcpp::set as input.
         template <typename UKey>
-        [[nodiscard]] set<std::pair<TKey, UKey>> zip(const std::vector<UKey>& vector) const
+        FCPP_NODISCARD set<std::pair<TKey, UKey>> zip(const std::vector<UKey>& vector) const
         {
             return zip(fcpp::vector<UKey>(vector));
         }
@@ -954,7 +954,7 @@ namespace fcpp {
         // outcome:
         //      less_numbers -> fcpp::set<int>({1, 2})
         //      numbers -> fcpp::set<int>({1, 2, 4})
-        [[nodiscard]] set removing(const TKey& element) const
+        FCPP_NODISCARD set removing(const TKey& element) const
         {
             auto copy(m_set);
             copy.erase(element);
@@ -984,7 +984,7 @@ namespace fcpp {
         // outcome:
         //      augmented_numbers -> fcpp::set<int>({1, 2, 4, 18})
         //      numbers -> fcpp::set<int>({1, 2, 4})
-        [[nodiscard]] set inserting(const TKey& element) const
+        FCPP_NODISCARD set inserting(const TKey& element) const
         {
             auto copy(m_set);
             copy.insert(element);
@@ -1014,7 +1014,7 @@ namespace fcpp {
         // outcome:
         //      cleared_numbers -> fcpp::set<int>({})
         //      numbers -> fcpp::set<int>({1, 4, 2})
-        [[nodiscard]] set clearing() const
+        FCPP_NODISCARD set clearing() const
         {
             return set();
         }
@@ -1029,7 +1029,7 @@ namespace fcpp {
         //
         //      // returns true
         //      fcpp::set<int>().is_empty();
-        [[nodiscard]] bool is_empty() const
+        FCPP_NODISCARD bool is_empty() const
         {
             return m_set.empty();
         }
@@ -1040,50 +1040,50 @@ namespace fcpp {
         //      const fcpp::set<int> numbers({1, 4, 2});
         //      numbers.contains(1); // true
         //      numbers.contains(15); // false
-        [[nodiscard]] bool contains(const TKey& key) const
+        FCPP_NODISCARD bool contains(const TKey& key) const
         {
             return m_set.count(key) != 0;
         }
 
         // Returns the number of elements in the set
-        [[nodiscard]] size_t size() const
+        FCPP_NODISCARD size_t size() const
         {
             return m_set.size();
         }
 
         // Returns a copy of the comparator used to order this set's keys.
-        [[nodiscard]] TCompare key_comp() const
+        FCPP_NODISCARD TCompare key_comp() const
         {
             return m_set.key_comp();
         }
 
         // Starts a lazy pipeline. The returned lazy set defers following map/filter/zip
         // transformations until a terminal operation, such as get() or reduce(), is called.
-        [[nodiscard]] lazy_set<TKey, TCompare> lazy() const
+        FCPP_NODISCARD lazy_set<TKey, TCompare> lazy() const
         {
             return lazy_set<TKey, TCompare>(m_set);
         }
 
         // Returns the begin iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::set<TKey, TCompare>::iterator begin()
+        FCPP_NODISCARD typename std::set<TKey, TCompare>::iterator begin()
         {
             return m_set.begin();
         }
 
         // Returns the const begin iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::set<TKey, TCompare>::const_iterator begin() const
+        FCPP_NODISCARD typename std::set<TKey, TCompare>::const_iterator begin() const
         {
             return m_set.begin();
         }
 
         // Returns the end iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::set<TKey, TCompare>::iterator end()
+        FCPP_NODISCARD typename std::set<TKey, TCompare>::iterator end()
         {
             return m_set.end();
         }
 
         // Returns the const end iterator, useful for other standard library algorithms
-        [[nodiscard]] typename std::set<TKey, TCompare>::const_iterator end() const
+        FCPP_NODISCARD typename std::set<TKey, TCompare>::const_iterator end() const
         {
             return m_set.end();
         }
@@ -1107,45 +1107,15 @@ namespace fcpp {
         TKey operator[](size_t index) const
         {
             assert_smaller_size(index);
-#ifdef CPP17_AVAILABLE
             auto it = begin();
             std::advance(it, index);
             return *it;
-#else
-            auto count = 0;
-            auto it = begin();
-            while (count++ < index) {
-                ++it;
-            }
-            return *it;
-#endif
         }
 
         // Returns true if both instances have equal sizes and the corresponding elements (keys) are equal
         bool operator ==(const set<TKey, TCompare>& rhs) const
         {
-#ifdef CPP17_AVAILABLE
-            return std::equal(begin(),
-                              end(),
-                              rhs.begin(),
-                              rhs.end());
-#else
-            if (size() != rhs.size()) {
-                return false;
-            }
-
-            auto it1 = begin();
-            auto it2 = rhs.begin();
-            while (it1 != end() && it2 != rhs.end()) {
-                if (!(*it1 == *it2)) {
-                    return false;
-                }
-                ++it1;
-                ++it2;
-            }
-
-            return true;
-#endif
+            return m_set == rhs.m_set;
         }
 
         // Returns false if either the sizes are not equal or at least one corresponding element (key) is not equal
@@ -1164,18 +1134,17 @@ namespace fcpp {
 
 #ifdef CPP17_AVAILABLE
         template <typename Iterator, typename = std::enable_if_t<is_valid_iterator<Iterator>::value>>
-        [[nodiscard]] auto zip_impl(const Iterator& set_begin, const Iterator& set_end) const ->
+        FCPP_NODISCARD auto zip_impl(const Iterator& set_begin, const Iterator& set_end) const ->
             set<std::pair<TKey, deref_type<Iterator>>>
         {
             using UKey = deref_type<Iterator>;
 #else
         template <typename UKey>
-        [[nodiscard]] set<std::pair<TKey, UKey>> zip_impl(const typename std::set<UKey>::const_iterator& set_begin,
+        FCPP_NODISCARD set<std::pair<TKey, UKey>> zip_impl(const typename std::set<UKey>::const_iterator& set_begin,
                                                           const typename std::set<UKey>::const_iterator& set_end) const
         {
 #endif
-            const auto vec_size = std::distance(set_begin, set_end);
-            FCPP_PRECONDITION(size() == static_cast<size_t>(vec_size));
+            FCPP_PRECONDITION(size() == static_cast<size_t>(std::distance(set_begin, set_end)));
             std::set<std::pair<TKey, UKey>> combined_set;
             auto it1 = begin();
             auto it2 = set_begin;
@@ -1187,7 +1156,7 @@ namespace fcpp {
     };
 
     template <class TKey, class TCompare>
-    [[nodiscard]] set<TKey, TCompare> lazy_set<TKey, TCompare>::get() const
+    FCPP_NODISCARD set<TKey, TCompare> lazy_set<TKey, TCompare>::get() const
     {
         std::set<TKey, TCompare> materialized(m_compare);
         m_operation([&materialized](const TKey& key) {
